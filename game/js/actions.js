@@ -4,6 +4,10 @@ TL.actions = (function () {
   var U = TL.util, D = TL.data, E = TL.engine;
   var chatTurns = Object.create(null), diaryInProgress = false;
   function S() { return TL.S; }
+  function currentNanoLife(s0, y0) {
+    return S() === s0 && s0.year === y0 && !s0.dead &&
+      E.listSaves().some(function (x) { return x.id === s0.id; });
+  }
   function me() { return TL.S.me; }
   function ui() { return TL.ui; }
   function good(t) { return { text: t, cls: 'good' }; }
@@ -129,7 +133,9 @@ TL.actions = (function () {
       var prompt = context + '\n\n' + (previous ? 'Previous chat:\n' + previous + '\n\n' : '') +
         me().first + ': ' + message + '\nReply naturally as ' + p.first + ', keeping the conversation friendly and grounded in this life.';
       ui().toast('Generating…');
+      var s0 = S(), y0 = s0.year;
       TL.nano.ask(prompt, 144, function (reply) {
+        if (!currentNanoLife(s0, y0)) return;
         if (!reply) { ui().toast('Gemini Nano couldn\'t answer right now.'); return; }
         turns.push({ user: message, reply: reply });
         if (turns.length > 6) turns.shift();
@@ -1386,13 +1392,15 @@ TL.actions = (function () {
   function writeDiary() {
     if (diaryInProgress || used('diary')) return;
     diaryInProgress = true;
-    var logs = S().log || [], latest = logs[logs.length - 1] || { entries: [] };
+    var s0 = S(), y0 = s0.year;
+    var logs = s0.log || [], latest = logs[logs.length - 1] || { entries: [] };
     var logText = (latest.entries || []).map(function (entry) { return entry.t; }).join('\n').slice(0, 2500);
-    var prompt = 'Write a first-person diary entry of about 90 words, as ' + me().first + ' at age ' + me().age + ' in ' + E.countryName(S().country) + ' during ' + S().year + '. ' +
+    var prompt = 'Write a first-person diary entry of about 90 words, as ' + s0.me.first + ' at age ' + s0.me.age + ' in ' + E.countryName(s0.country) + ' during ' + y0 + '. ' +
       'Reflect only on this year\'s events and feelings; do not invent major life events.\n\nThis year\'s life log:\n' + logText;
     ui().toast('Generating…');
     TL.nano.ask(prompt, 160, function (entry) {
       diaryInProgress = false;
+      if (!currentNanoLife(s0, y0)) return;
       if (!entry) { ui().toast('Gemini Nano couldn\'t answer right now.'); return; }
       if (used('diary')) return;
       use('diary');
