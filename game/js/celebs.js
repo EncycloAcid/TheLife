@@ -29,6 +29,17 @@ TL.celebs = (function () {
     { k: 'tech', icon: '💻', job: function () { return 'Tech Billionaire'; }, from: 1985, ind: 'business' }
   ];
   function kind(k) { return KINDS.filter(function (x) { return x.k === k; })[0]; }
+  function coupleName(p) {
+    var a = String(me().first || ''), b = String(p.first || '');
+    var name = a.slice(0, Math.ceil(a.length / 2)) + b.slice(Math.floor(b.length / 2));
+    return name ? name.charAt(0).toUpperCase() + name.slice(1).toLowerCase() : '';
+  }
+  function ensureCouple(p) {
+    if (!p || !p.celeb) return '';
+    if (!p.celeb.couple) p.celeb.couple = coupleName(p);
+    return p.celeb.couple;
+  }
+  function markEx(p) { if (p && p.celeb) p.celeb.exSince = S().year; }
 
   function available() { return !!(S() && me() && S().year >= 1915 && !(E.ancient && E.ancient()) && (!TL.ancient || !TL.ancient.on())); }
   // What industry am I in, if any (a star dates a star more easily).
@@ -79,8 +90,9 @@ TL.celebs = (function () {
     c.id = U.uid(); c.rel = U.rand(55, 75); c.since = me().age;
     if (pt) { c.role = 'friend'; S().people.push(c); return done(good('We hit it off, but I\'m taken. ' + c.first + ' and I are friends now. 🤫')); }
     c.role = 'partner'; S().people.push(c); S().counts.dates++;
+    var couple = ensureCouple(c);
     E.stat('happy', 12); E.fame(4);
-    E.log(c.celeb.icon + ' I\'m dating ' + c.first + ' ' + c.last + ', the ' + c.job.toLowerCase() + '! The internet is losing it.', 'good');
+    E.log(c.celeb.icon + ' ' + couple + ' is the internet\'s new power couple: I\'m dating ' + c.first + ' ' + c.last + ', the ' + c.job.toLowerCase() + '!', 'good');
     return done(good(how + ' ' + c.first + ' ' + c.last + ' and I are officially dating! ' + c.celeb.icon + '💕'));
   }
 
@@ -173,16 +185,39 @@ TL.celebs = (function () {
   }
 
   // ---- life with a famous partner
-  function famous() { var p = E.partner && E.partner(); return p && p.celeb && p.alive ? p : null; }
+  function famous() {
+    var p = E.partner && E.partner();
+    return p && p.celeb && p.alive && ['partner', 'fiance', 'spouse'].indexOf(p.role) >= 0 ? p : null;
+  }
   function yearly() {
     if (!available()) return;
     var s = S(), p = famous();
     if (p) {
-      E.fame(U.rand(1, 3));
+      var fame = U.clamp(Math.round(p.celeb.fame || 20), 20, 100);
+      var lowFame = s.fame < 50;
+      ensureCouple(p);
+      E.fame(Math.round(fame / 30));
+      if (s.year >= 2008) s.followers = (s.followers || 0) + fame * U.rand(50, 200);
+      p.celeb.fame = U.clamp(fame + U.rand(-4, 3), 20, 100);
+      if (s.money < (p.money || 0) / 40 && lowFame) {
+        E.rel(p, -3);
+        if (U.chance(0.3)) E.log('💸 I can\'t keep up with ' + p.first + '\'s celebrity lifestyle.', 'bad');
+      }
       if (U.chance(0.5)) s.pending.push({ id: U.pick(['celeb_paps', 'celeb_carpet', 'celeb_rumor']), data: { pid: p.id } });
+      if (!s.prison && U.chance(0.25)) s.pending.push({ id: 'celeb_collab', data: { pid: p.id } });
+      if (!s.prison && U.chance(0.12)) s.pending.push({ id: 'celeb_scandal', data: { pid: p.id } });
     }
     // Famous and single: a star may make the first move.
     else if (!E.partner() && me().age >= 18 && s.fame >= 50 && U.chance(0.12)) s.pending.push({ id: 'celeb_dm', data: {} });
+    var exes = s.people.filter(function (q) {
+      if (!q.celeb || q.role !== 'ex') return false;
+      if (q.celeb.exSince == null) q.celeb.exSince = s.year;
+      return s.year - q.celeb.exSince <= 10;
+    });
+    if (exes.length && U.chance(0.1)) {
+      var ex = U.pick(exes);
+      s.pending.push({ id: 'celeb_ex', data: { pid: ex.id } });
+    }
     // Real stars cross my path: often if I'm famous or in the business, now and then for anyone.
     var a = me().age, ch = a < 10 ? 0 : s.fame >= 50 || myIndustry() ? 0.3 : s.fame >= 20 ? 0.12 : 0.03;
     if (!s.prison && U.chance(ch)) s.pending.push({ id: 'celeb_meet', data: {} });
@@ -218,7 +253,7 @@ TL.celebs = (function () {
         E.rel(p, 8); return good('It was nothing. ' + p.first + ' appreciated that I didn\'t believe the gossip.');
       } },
       { label: 'Confront them', run: function () {
-        if (truth) { E.stat('happy', -12); p.role = 'ex'; S().counts.exes++; E.fame(3); return bad(p.first + ' admitted it. We broke up, and it was a headline for a week. 💔'); }
+        if (truth) { E.stat('happy', -12); p.role = 'ex'; S().counts.exes++; markEx(p); E.fame(3); return bad(p.first + ' admitted it. We broke up, and it was a headline for a week. 💔'); }
         E.rel(p, -10); return bad(p.first + ' was hurt I believed a tabloid over them.');
       } },
       { label: 'Post a cryptic quote', run: function () { E.fame(2); E.rel(p, -4); return 'My cryptic post got a million likes and made everything weirder. 🙃'; } }
@@ -228,10 +263,68 @@ TL.celebs = (function () {
     if (E.partner()) return null;
     var c = make(); if (!c) return null;
     return { icon: c.celeb.icon, title: 'A famous DM', text: c.first + ' ' + c.last + ' (' + c.job.toLowerCase() + ', fame ' + c.celeb.fame + ') slid into my DMs.', choices: [
-      { label: 'Ask them out', run: function () { c.id = U.uid(); c.rel = U.rand(60, 78); c.role = 'partner'; c.since = me().age; S().people.push(c); S().counts.dates++; E.stat('happy', 12); E.fame(4); return good('First date: a private dinner on a rooftop. ' + c.first + ' and I are dating! ' + c.celeb.icon + '💕'); } },
+      { label: 'Ask them out', run: function () { c.id = U.uid(); c.rel = U.rand(60, 78); c.role = 'partner'; c.since = me().age; S().people.push(c); S().counts.dates++; var couple = ensureCouple(c); E.stat('happy', 12); E.fame(4); E.log(c.celeb.icon + ' ' + couple + ' is the internet\'s new power couple: ' + c.first + ' and I are dating!', 'good'); return good('First date: a private dinner on a rooftop. ' + c.first + ' and I are dating! ' + c.celeb.icon + '💕'); } },
       { label: 'Leave them on read', run: function () { E.fame(1); return 'I left ' + c.first + ' on read. Power move. 😎'; } }
     ] };
   } });
 
-  return { realMusician: realMusician, starsMenu: starsMenu, realStar: realStar, available: available, unlocked: unlocked, lockReason: lockReason, menu: menu, yearly: yearly, make: make, odds: odds };
+  def('celeb_collab', { build: function (d) {
+    var s = S(), p = who(d);
+    if (!s || s.prison || !p || ['partner', 'fiance', 'spouse'].indexOf(p.role) < 0) return null;
+    var kd = kind(p.celeb.kind), industry = myIndustry();
+    var activeCareer = TL.stardom && TL.stardom.active() && TL.stardom.kind ? TL.stardom.kind() : null;
+    if (kd && kd.ind === 'music' && industry === 'music' && (activeCareer === 'music' || activeCareer === 'both')) {
+      return { icon: '🎵', title: 'Duet single', text: p.first + ' wants to record a duet with me. The label thinks it could be a hit.', choices: [
+        { label: 'Record it together', run: function () { var fans = Math.round(p.celeb.fame * U.rand(2000, 6000)), pay = U.rand(50, 300) * 1000; TL.music.addFans(fans); TL.music.pay(pay); E.rel(p, 5); return good('Our duet blew up. I gained ' + TL.music.formatCount(fans) + ' fans, and the single paid ' + E.fmt(E.$(pay)) + '. 🎤'); } },
+        { label: 'Keep the song private', run: function () { E.rel(p, -3); return bad('We decided not to release it. The studio was disappointed.'); } }
+      ] };
+    }
+    if (kd && kd.ind === 'acting' && industry === 'acting' && (activeCareer === 'acting' || activeCareer === 'both')) {
+      return { icon: '🎬', title: 'Film together', text: p.first + ' has a role for me in an upcoming film.', choices: [
+        { label: 'Take the role', run: function () {
+          var fee = U.rand(100, 800) * 1000;
+          if (TL.acting && TL.acting.payTo && TL.acting.st) {
+            TL.acting.payTo(fee);
+            var acting = TL.acting.st();
+            acting.rep = U.clamp((acting.rep || 0) + 3, 0, 100);
+          } else { E.addMoney(E.$(fee)); E.fame(2); }
+          E.rel(p, 5);
+          return good('We filmed together, and critics loved seeing us on screen. I earned ' + E.fmt(E.$(fee)) + '. 🎬');
+        } },
+        { label: 'Pass on the part', run: function () { E.rel(p, -3); return bad('I turned down the role. The studio moved on without me.'); } }
+      ] };
+    }
+    return { icon: '🥂', title: 'Plus-one at an industry party', text: p.first + ' invited me to a party full of people in their world.', choices: [
+      { label: 'Work the room', run: function () {
+        if (S().job && typeof S().job.perf === 'number') S().job.perf = U.clamp(S().job.perf + 5, 0, 100);
+        else E.fame(2);
+        E.rel(p, 3);
+        return good(S().job ? 'I made useful connections at the party.' : 'I met everyone, and people started recognizing me too.');
+      } },
+      { label: 'Stay home together', run: function () { E.rel(p, 2); return good('We skipped the cameras and had the evening to ourselves.'); } }
+    ] };
+  } });
+  def('celeb_scandal', { build: function (d) {
+    var p = who(d);
+    if (!p || ['partner', 'fiance', 'spouse'].indexOf(p.role) < 0) return null;
+    return { icon: '🗞️', title: 'Celebrity scandal', text: 'A story about ' + p.first + ' is everywhere, and reporters want to know where I stand.', choices: [
+      { label: 'Stand by them', run: function () { var shield = TL.stardom && TL.stardom.publicistFame && TL.stardom.publicistFame() ? 1 : 0; E.rel(p, 10); E.fame(-2 + shield); E.stat('happy', -4); return good('I stood by ' + p.first + '. We will get through this together.'); } },
+      { label: 'Distance myself publicly', run: function () { E.rel(p, -20); E.karma(-1); E.fame(1); return bad('I publicly distanced myself from ' + p.first + '. The headline made things worse between us.'); } },
+      { label: 'Say nothing', run: function () { E.rel(p, -5); return 'I kept quiet and waited for the story to pass.'; } }
+    ] };
+  } });
+  def('celeb_ex', { build: function (d) {
+    var p = who(d);
+    if (!p || p.role !== 'ex') return null;
+    if (p.celeb.exSince == null) p.celeb.exSince = S().year;
+    if (S().year - p.celeb.exSince > 10) return null;
+    var kd = kind(p.celeb.kind), story = kd && kd.ind === 'music' ? 'a breakup song' : 'a tell-all interview';
+    return { icon: '🎤', title: 'An ex goes public', text: p.first + ' has made ' + story + ' about me. Everyone wants a response.', choices: [
+      { label: 'Take a tell-all book deal', run: function () { var pay = E.$(U.rand(1, 5) * 1e5); E.addMoney(pay); E.fame(3); E.karma(-2); return good('I told my side in a bestselling book and earned ' + E.fmt(pay) + '.'); } },
+      { label: 'Stay classy', run: function () { E.karma(3); E.stat('happy', -2); return good('I wished ' + p.first + ' well and refused to add to the spectacle.'); } },
+      { label: 'Clap back online', run: function () { E.fame(2); E.stat('happy', -3); return bad('My response went viral, but it reopened every old wound.'); } }
+    ] };
+  } });
+
+  return { realMusician: realMusician, starsMenu: starsMenu, realStar: realStar, available: available, unlocked: unlocked, lockReason: lockReason, menu: menu, yearly: yearly, make: make, odds: odds, ensureCouple: ensureCouple };
 })();

@@ -822,7 +822,7 @@ TL.events = (function () {
     return { icon: '💍', title: 'Proposal', text: p.first + ' got down on one knee and asked me to marry them!', choices: [
       { label: 'Say yes!', run: function () { p.role = 'fiance'; E.stat('happy', 15); E.rel(p, 10); return good('We\'re engaged! 💍'); } },
       { label: 'I need more time', run: function () { E.rel(p, -15); return p.first + ' was hurt, but understands.'; } },
-      { label: 'Break up', run: function () { p.role = 'ex'; S().counts.exes++; return bad('I broke up with ' + p.first + '.'); } }
+      { label: 'Break up', run: function () { p.role = 'ex'; S().counts.exes++; if (p.celeb) { p.celeb.exSince = S().year; E.fame(3); E.log('🗞️ Our breakup made headlines for days.', 'bad'); } return bad('I broke up with ' + p.first + '.'); } }
     ] };
   } });
   def('in_prison_gang', { min: 14, max: 100, w: 12, cond: function () { return S().prison; }, build: function () {
