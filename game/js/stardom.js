@@ -101,8 +101,8 @@ TL.stardom = (function () {
           if (s.music.fans >= 2e5) items.push({ icon: '🏢', label: 'Sign with ' + firm(), sub: '20% cut · 30% better pay on gigs', onClick: function () { x.team.manager = 'big'; ui().refresh(); } });
         }
       }
-      if (level() >= 30) items.push({ icon: '📣', label: x.team.publicist ? 'Fire my publicist' : 'Hire a publicist', sub: x.team.publicist ? 'Stop paying the annual fee' : E.fmt(money(60000 + level() * 4000)) + '/year · halves scandal damage', onClick: function () { if (x.team.publicist) delete x.team.publicist; else x.team.publicist = true; ui().refresh(); } });
-      if (level() >= 55) items.push({ icon: '🛡️', label: x.team.bodyguard ? 'Fire my bodyguard' : 'Hire a bodyguard', sub: x.team.bodyguard ? 'No longer on protection detail' : E.fmt(money(120000)) + '/year · blocks stalkers', onClick: function () { if (x.team.bodyguard) delete x.team.bodyguard; else x.team.bodyguard = true; ui().refresh(); } });
+      if (level() >= 30 || x.team.publicist) items.push({ icon: '📣', label: x.team.publicist ? 'Fire my publicist' : 'Hire a publicist', sub: x.team.publicist ? 'Stop paying the annual fee' : E.fmt(money(60000 + level() * 4000)) + '/year · halves scandal damage', onClick: function () { if (x.team.publicist) delete x.team.publicist; else x.team.publicist = true; ui().refresh(); } });
+      if (level() >= 55 || x.team.bodyguard) items.push({ icon: '🛡️', label: x.team.bodyguard ? 'Fire my bodyguard' : 'Hire a bodyguard', sub: x.team.bodyguard ? 'No longer on protection detail' : E.fmt(money(120000)) + '/year · blocks stalkers', onClick: function () { if (x.team.bodyguard) delete x.team.bodyguard; else x.team.bodyguard = true; ui().refresh(); } });
       items.push({ section: 'Fans' });
       if (level() >= 40 && !x.fandom) items.push({ icon: '💖', label: 'Name my fandom', onClick: function () {
         var names = [generatedName(), generatedName(), generatedName(), generatedName()];
