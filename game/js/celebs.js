@@ -1,8 +1,8 @@
 /* TheLife — v1.94: dating celebrities. Once I'm famous (or rich, or in a
- * famous line of work), the exclusive side of dating opens up: movie stars,
- * pop stars, basketball and football stars, supermodels, tennis champions.
- * They're invented people who fit the era. Dating one puts me in the
- * tabloids: more fame, paparazzi, red carpets and rumors.
+ * famous line of work), the exclusive side of dating opens up: real and
+ * invented movie stars, musicians, athletes, models and other celebrities.
+ * Dating one puts me in the tabloids: more fame, paparazzi, red carpets,
+ * rumors, breakups and all the messy relationship drama.
  * State: a celebrity person carries p.celeb = { kind, icon, fame }. */
 TL.celebs = (function () {
   var U = TL.util, E = TL.engine;
@@ -26,9 +26,95 @@ TL.celebs = (function () {
     { k: 'model', icon: '📸', job: function () { return 'Supermodel'; }, from: 1965, ind: 'model' },
     { k: 'reality', icon: '🌴', job: function () { return 'Reality TV Star'; }, from: 2002, ind: 'creator' },
     { k: 'influencer', icon: '📱', job: function () { return 'Influencer'; }, from: 2012, ind: 'creator' },
-    { k: 'tech', icon: '💻', job: function () { return 'Tech Billionaire'; }, from: 1985, ind: 'business' }
+    { k: 'tech', icon: '💻', job: function () { return 'Tech Billionaire'; }, from: 1985, ind: 'business' },
+    { k: 'comedian', icon: '🎙️', job: function () { return 'Comedian'; }, from: 1950, ind: 'acting' },
+    { k: 'f1', icon: '🏎️', job: function () { return 'F1 Driver'; }, from: 1950, ind: 'sports', ok: function (g, y) { return g === 'M' || y >= 1958; } },
+    { k: 'kpop', icon: '💜', job: function () { return 'K-pop Idol'; }, from: 1996, ind: 'music' },
+    { k: 'chef', icon: '🍳', job: function () { return 'Celebrity Chef'; }, from: 1990, ind: 'creator' },
+    { k: 'boxer', icon: '🥊', job: function () { return 'Boxer'; }, from: 1920, ind: 'sports' },
+    { k: 'designer', icon: '👗', job: function () { return 'Fashion Designer'; }, from: 1960, ind: 'model' },
+    { k: 'sport', icon: '🏅', job: function () { return 'Athlete'; }, from: 1920, ind: 'sports' }
+  ];
+  // [name, gender, birth year, death year (0 if living), celebrity kind]
+  var REAL_DATES = [
+    ['Charlie Chaplin', 'M', 1889, 1977, 'movie'], ['Buster Keaton', 'M', 1895, 1966, 'movie'], ['Greta Garbo', 'F', 1905, 1990, 'movie'],
+    ['Clark Gable', 'M', 1901, 1960, 'movie'], ['Humphrey Bogart', 'M', 1899, 1957, 'movie'], ['Katharine Hepburn', 'F', 1907, 2003, 'movie'],
+    ['Cary Grant', 'M', 1904, 1986, 'movie'], ['James Stewart', 'M', 1908, 1997, 'movie'], ['John Wayne', 'M', 1907, 1979, 'movie'],
+    ['Ingrid Bergman', 'F', 1915, 1982, 'movie'], ['Orson Welles', 'M', 1915, 1985, 'movie'], ['Gregory Peck', 'M', 1916, 2003, 'movie'],
+    ['Kirk Douglas', 'M', 1916, 2020, 'movie'], ['Robert Mitchum', 'M', 1917, 1997, 'movie'], ['Rita Hayworth', 'F', 1918, 1987, 'movie'],
+    ['Vivien Leigh', 'F', 1913, 1967, 'movie'], ['Ava Gardner', 'F', 1922, 1990, 'movie'], ['Judy Garland', 'F', 1922, 1969, 'movie'],
+    ['Lauren Bacall', 'F', 1924, 2014, 'movie'], ['Marlon Brando', 'M', 1924, 2004, 'movie'], ['Yul Brynner', 'M', 1920, 1985, 'movie'],
+    ['Fred Astaire', 'M', 1899, 1987, 'movie'], ['James Cagney', 'M', 1899, 1986, 'movie'], ['Paul Newman', 'M', 1925, 2008, 'movie'],
+    ['Tony Curtis', 'M', 1925, 2010, 'movie'], ['Peter Sellers', 'M', 1925, 1980, 'movie'], ['Rod Steiger', 'M', 1925, 2002, 'movie'],
+    ['Sidney Poitier', 'M', 1927, 2022, 'movie'], ['Audrey Hepburn', 'F', 1929, 1993, 'movie'], ['Grace Kelly', 'F', 1929, 1982, 'movie'],
+    ['Marilyn Monroe', 'F', 1926, 1962, 'movie'], ['Elizabeth Taylor', 'F', 1932, 2011, 'movie'], ['James Dean', 'M', 1931, 1955, 'movie'],
+    ['Sean Connery', 'M', 1930, 2020, 'movie'], ['Sophia Loren', 'F', 1934, 0, 'movie'], ['Julie Andrews', 'F', 1935, 0, 'movie'],
+    ['Angela Lansbury', 'F', 1925, 2022, 'tv'], ['James Garner', 'M', 1928, 2014, 'tv'], ['James Earl Jones', 'M', 1931, 2024, 'movie'],
+    ['Peter O’Toole', 'M', 1932, 2013, 'movie'], ['Christopher Lee', 'M', 1922, 2015, 'movie'], ['Max von Sydow', 'M', 1929, 2020, 'movie'],
+    ['Gene Kelly', 'M', 1912, 1996, 'movie'], ['Jack Lemmon', 'M', 1925, 2001, 'movie'], ['David Niven', 'M', 1910, 1983, 'movie'],
+    ['Clint Eastwood', 'M', 1930, 0, 'movie'], ['Maggie Smith', 'F', 1934, 2024, 'tv'], ['Judi Dench', 'F', 1934, 0, 'movie'],
+    ['Ian McKellen', 'M', 1939, 0, 'movie'], ['Patrick Stewart', 'M', 1940, 0, 'tv'], ['Al Pacino', 'M', 1940, 0, 'movie'],
+    ['Robert De Niro', 'M', 1943, 0, 'movie'], ['Dustin Hoffman', 'M', 1937, 0, 'movie'], ['Anthony Hopkins', 'M', 1937, 0, 'movie'],
+    ['Helen Mirren', 'F', 1945, 0, 'movie'], ['Meryl Streep', 'F', 1949, 0, 'movie'], ['Morgan Freeman', 'M', 1937, 0, 'movie'],
+    ['Robert Redford', 'M', 1936, 2025, 'movie'], ['Robin Williams', 'M', 1951, 2014, 'movie'], ['James Caan', 'M', 1940, 2022, 'movie'],
+    ['Denzel Washington', 'M', 1954, 0, 'movie'], ['Tom Hanks', 'M', 1956, 0, 'movie'], ['Julia Roberts', 'F', 1967, 0, 'movie'],
+    ['Leonardo DiCaprio', 'M', 1974, 0, 'movie'], ['Brad Pitt', 'M', 1963, 0, 'movie'], ['Sandra Bullock', 'F', 1964, 0, 'movie'],
+    ['Nicole Kidman', 'F', 1967, 0, 'movie'], ['Cate Blanchett', 'F', 1969, 0, 'movie'], ['Keanu Reeves', 'M', 1964, 0, 'movie'],
+    ['Will Smith', 'M', 1968, 0, 'movie'], ['Jennifer Aniston', 'F', 1969, 0, 'tv'], ['George Clooney', 'M', 1961, 0, 'movie'],
+    ['Angelina Jolie', 'F', 1975, 0, 'movie'], ['Hugh Jackman', 'M', 1968, 0, 'movie'], ['Tom Cruise', 'M', 1962, 0, 'movie'],
+    ['Johnny Depp', 'M', 1963, 0, 'movie'], ['Matt Damon', 'M', 1970, 0, 'movie'], ['Ben Affleck', 'M', 1972, 0, 'movie'],
+    ['Robert Downey Jr.', 'M', 1965, 0, 'movie'], ['Philip Seymour Hoffman', 'M', 1967, 2014, 'movie'], ['Heath Ledger', 'M', 1979, 2008, 'movie'],
+    ['Chadwick Boseman', 'M', 1976, 2020, 'movie'], ['Alan Rickman', 'M', 1946, 2016, 'movie'], ['Daniel Day-Lewis', 'M', 1957, 0, 'movie'],
+    ['Emma Watson', 'F', 1990, 0, 'movie'], ['Natalie Portman', 'F', 1981, 0, 'movie'], ['Anne Hathaway', 'F', 1982, 0, 'movie'],
+    ['Keira Knightley', 'F', 1985, 0, 'movie'], ['Charlize Theron', 'F', 1975, 0, 'movie'], ['Salma Hayek', 'F', 1966, 0, 'movie'],
+    ['Penélope Cruz', 'F', 1974, 0, 'movie'], ['Michelle Yeoh', 'F', 1962, 0, 'movie'], ['Jackie Chan', 'M', 1954, 0, 'movie'],
+    ['Donnie Yen', 'M', 1963, 0, 'movie'], ['Gong Li', 'F', 1965, 0, 'movie'], ['Song Kang-ho', 'M', 1967, 0, 'movie'],
+    ['Shah Rukh Khan', 'M', 1965, 0, 'movie'], ['Amitabh Bachchan', 'M', 1942, 0, 'movie'], ['Priyanka Chopra', 'F', 1982, 0, 'movie'],
+    ['Deepika Padukone', 'F', 1986, 0, 'movie'], ['Dev Patel', 'M', 1990, 0, 'movie'], ['Riz Ahmed', 'M', 1982, 0, 'movie'],
+    ['Scarlett Johansson', 'F', 1984, 0, 'movie'], ['Ryan Gosling', 'M', 1980, 0, 'movie'], ['Jennifer Lawrence', 'F', 1990, 0, 'movie'],
+    ['Emma Stone', 'F', 1988, 0, 'movie'], ['Tom Holland', 'M', 1996, 0, 'movie'], ['Zendaya', 'F', 1996, 0, 'tv'],
+    ['Timothée Chalamet', 'M', 1995, 0, 'movie'], ['Florence Pugh', 'F', 1996, 0, 'movie'], ['Saoirse Ronan', 'F', 1994, 0, 'movie'],
+    ['Daniel Kaluuya', 'M', 1989, 0, 'movie'], ['Michael B. Jordan', 'M', 1987, 0, 'movie'], ['Lupita Nyong’o', 'F', 1983, 0, 'movie'],
+    ['Pedro Pascal', 'M', 1975, 0, 'tv'], ['Jodie Comer', 'F', 1993, 0, 'tv'], ['Millie Bobby Brown', 'F', 2004, 0, 'tv'],
+    ['Paul Mescal', 'M', 1996, 0, 'tv'], ['Jenna Ortega', 'F', 2002, 0, 'tv'], ['Jacob Elordi', 'M', 1997, 0, 'movie'],
+    ['Tessa Thompson', 'F', 1983, 0, 'movie'], ['Daniel Radcliffe', 'M', 1989, 0, 'movie'], ['Emma Thompson', 'F', 1959, 0, 'movie'],
+    ['Viola Davis', 'F', 1965, 0, 'movie'], ['Mark Ruffalo', 'M', 1967, 0, 'movie'], ['Ryan Reynolds', 'M', 1976, 0, 'movie'],
+    ['Chris Evans', 'M', 1981, 0, 'movie'], ['Chris Hemsworth', 'M', 1983, 0, 'movie'], ['Rami Malek', 'M', 1981, 0, 'tv'],
+    ['Anya Taylor-Joy', 'F', 1996, 0, 'movie'], ['Maya Hawke', 'F', 1998, 0, 'tv'], ['Bryan Cranston', 'M', 1956, 0, 'tv'],
+    ['Sarah Jessica Parker', 'F', 1965, 0, 'tv'], ['James Gandolfini', 'M', 1961, 2013, 'tv'], ['Steve Carell', 'M', 1962, 0, 'tv'],
+    ['Tina Fey', 'F', 1970, 0, 'comedian'], ['Eddie Murphy', 'M', 1961, 0, 'comedian'], ['Whoopi Goldberg', 'F', 1955, 0, 'comedian'],
+    ['Steve Martin', 'M', 1945, 0, 'comedian'], ['Mindy Kaling', 'F', 1979, 0, 'comedian'],
+    ['Frank Sinatra', 'M', 1915, 1998, 'pop'], ['Johnny Cash', 'M', 1932, 2003, 'pop'], ['Elvis Presley', 'M', 1935, 1977, 'pop'],
+    ['Aretha Franklin', 'F', 1942, 2018, 'pop'], ['Paul McCartney', 'M', 1942, 0, 'pop'], ['Mick Jagger', 'M', 1943, 0, 'pop'],
+    ['David Bowie', 'M', 1947, 2016, 'pop'], ['Tina Turner', 'F', 1939, 2023, 'pop'], ['Freddie Mercury', 'M', 1946, 1991, 'pop'],
+    ['Bob Dylan', 'M', 1941, 0, 'pop'], ['Elton John', 'M', 1947, 0, 'pop'], ['Prince', 'M', 1958, 2016, 'pop'],
+    ['Madonna', 'F', 1958, 0, 'pop'], ['Whitney Houston', 'F', 1963, 2012, 'pop'], ['Beyoncé', 'F', 1981, 0, 'pop'],
+    ['Taylor Swift', 'F', 1989, 0, 'pop'], ['Rihanna', 'F', 1988, 0, 'pop'], ['Bad Bunny', 'M', 1994, 0, 'rap'],
+    ['Billie Eilish', 'F', 2001, 0, 'pop'], ['Lady Gaga', 'F', 1986, 0, 'pop'], ['Amy Winehouse', 'F', 1983, 2011, 'pop'],
+    ['Selena Quintanilla', 'F', 1971, 1995, 'pop'], ['PSY', 'M', 1977, 0, 'kpop'], ['G-Dragon', 'M', 1988, 0, 'kpop'],
+    ['IU', 'F', 1993, 0, 'kpop'], ['Jeon Jung-kook', 'M', 1997, 0, 'kpop'], ['Lalisa Manobal', 'F', 1997, 0, 'kpop'],
+    ['Muhammad Ali', 'M', 1942, 2016, 'boxer'], ['Babe Ruth', 'M', 1895, 1948, 'sport'], ['Jackie Robinson', 'M', 1919, 1972, 'sport'],
+    ['Michael Jordan', 'M', 1963, 0, 'nba'], ['LeBron James', 'M', 1984, 0, 'nba'], ['Serena Williams', 'F', 1981, 0, 'tennis'],
+    ['Venus Williams', 'F', 1980, 0, 'tennis'], ['Tiger Woods', 'M', 1975, 0, 'sport'], ['Tom Brady', 'M', 1977, 0, 'nfl'],
+    ['Lionel Messi', 'M', 1987, 0, 'soccer'], ['Cristiano Ronaldo', 'M', 1985, 0, 'soccer'], ['Naomi Osaka', 'F', 1997, 0, 'tennis'],
+    ['Simone Biles', 'F', 1997, 0, 'sport'], ['David Beckham', 'M', 1975, 0, 'soccer'], ['Megan Rapinoe', 'F', 1985, 0, 'soccer'],
+    ['Usain Bolt', 'M', 1986, 0, 'sport'], ['Lewis Hamilton', 'M', 1985, 0, 'f1'], ['Niki Lauda', 'M', 1949, 2019, 'f1'],
+    ['Cindy Crawford', 'F', 1966, 0, 'model'], ['Naomi Campbell', 'F', 1970, 0, 'model'], ['Kate Moss', 'F', 1974, 0, 'model'],
+    ['Gisele Bündchen', 'F', 1980, 0, 'model'], ['Tyra Banks', 'F', 1973, 0, 'model'], ['Heidi Klum', 'F', 1973, 0, 'model'],
+    ['Kendall Jenner', 'F', 1995, 0, 'model'], ['Bella Hadid', 'F', 1996, 0, 'model'], ['Cara Delevingne', 'F', 1992, 0, 'model'],
+    ['Iman', 'F', 1955, 0, 'model'], ['Gordon Ramsay', 'M', 1966, 0, 'chef'], ['Martha Stewart', 'F', 1941, 0, 'chef'],
+    ['Vera Wang', 'F', 1949, 0, 'designer'], ['Ralph Lauren', 'M', 1939, 0, 'designer'], ['Donatella Versace', 'F', 1955, 0, 'designer']
   ];
   function kind(k) { return KINDS.filter(function (x) { return x.k === k; })[0]; }
+  function realEligible(q, g, y, age, forceKind, avoidNames) {
+    var kd = kind(q[4]), actualAge = y - q[2], full = q[0].toLowerCase();
+    if (q[1] !== g || !kd || forceKind && q[4] !== forceKind) return false;
+    if (actualAge < 19 || actualAge > 80 || Math.abs(actualAge - age) > 12 || q[3] && y > q[3]) return false;
+    if (y < kd.from || kd.ok && !kd.ok(g, y)) return false;
+    var meName = (String(me().first || '') + ' ' + String(me().last || '')).toLowerCase();
+    if (full === meName || avoidNames && avoidNames.indexOf(full) >= 0) return false;
+    return !(S().people || []).some(function (p) { return (String(p.first || '') + ' ' + String(p.last || '')).toLowerCase() === full; });
+  }
   function coupleName(p) {
     var a = String(me().first || ''), b = String(p.first || '');
     var name = a.slice(0, Math.ceil(a.length / 2)) + b.slice(Math.floor(b.length / 2));
@@ -49,7 +135,7 @@ TL.celebs = (function () {
     if (j.music || s.music) return 'music';
     if (j.hoops) return 'hoops';
     if (j.pro) return 'sports';
-    if (s.creator && s.creator.subs > 100000) return 'creator';
+    if (s.creator && s.creator.subs > 100000 || s.channel && s.channel.subs > 100000) return 'creator';
     return null;
   }
   // The famous side of dating opens with fame, serious money or a famous job.
@@ -59,20 +145,28 @@ TL.celebs = (function () {
   }
   function lockReason() { return 'Get famous first (fame 30+), get rich, or work in entertainment or sports'; }
 
-  function make(forceKind) {
+  function make(forceKind, avoidNames, attempts) {
     var m = me(), y = S().year;
     var g = m.interest === 'A' || !m.interest ? (U.chance(0.5) ? 'M' : 'F') : m.interest;
     var pool = KINDS.filter(function (x) { return y >= x.from && (!x.ok || x.ok(g, y)); });
     if (!pool.length) return null; // before the age of celebrity
-    var kd = forceKind ? kind(forceKind) || U.pick(pool) : U.pick(pool);
-    var age = U.clamp(m.age + U.rand(-6, 6), 19, 75);
-    if (kd.k === 'nba' || kd.k === 'nfl' || kd.k === 'soccer' || kd.k === 'tennis') age = U.clamp(age, 20, 37);
-    if (kd.k === 'model' || kd.k === 'influencer') age = U.clamp(age, 19, 45);
+    var fits = REAL_DATES.filter(function (q) { return realEligible(q, g, y, m.age, forceKind, avoidNames); });
+    var real = fits.length && U.chance(0.5) ? U.pick(fits) : null;
+    var kd = real ? kind(real[4]) : forceKind ? kind(forceKind) || U.pick(pool) : U.pick(pool);
+    var age = real ? y - real[2] : U.clamp(m.age + U.rand(-6, 6), 19, 75);
+    if (!real && (kd.k === 'nba' || kd.k === 'nfl' || kd.k === 'soccer' || kd.k === 'tennis')) age = U.clamp(age, 20, 37);
+    if (!real && (kd.k === 'model' || kd.k === 'influencer')) age = U.clamp(age, 19, 45);
     var c = E.makePerson({ gender: g, age: age, role: 'partner', job: kd.job(g, y), money: E.$(U.rand(3, 120) * 1e6) });
-    c.looks = U.clamp(Math.round(U.gauss(kd.k === 'model' ? 92 : 80, 7)), 60, 100);
-    c.celeb = { kind: kd.k, icon: kd.icon, fame: U.rand(55, 97) };
+    if (real) {
+      var parts = real[0].trim().split(/\s+/);
+      c.first = parts.shift(); c.last = parts.join(' '); c.real = true;
+    }
+    c.looks = real ? U.rand(75, 97) : U.clamp(Math.round(U.gauss(kd.k === 'model' ? 92 : 80, 7)), 60, 100);
+    c.celeb = { kind: kd.k, icon: kd.icon, fame: real ? U.rand(75, 99) : U.rand(55, 97) };
     // Fame does things to people.
     if (U.chance(0.45)) { var t = U.pick(['Ambitious', 'Jealous', 'Moody', 'Outgoing', 'Greedy'].filter(function (x) { return c.traits.indexOf(x) < 0; })); if (t) c.traits[0] = t; }
+    var fullName = (String(c.first || '') + ' ' + String(c.last || '')).toLowerCase();
+    if (avoidNames && avoidNames.indexOf(fullName) >= 0 && (attempts || 0) < 8) return make(forceKind, avoidNames, (attempts || 0) + 1);
     return c;
   }
 
@@ -99,7 +193,14 @@ TL.celebs = (function () {
   function menu() {
     if (!unlocked()) return done(TL.actions.nope ? TL.actions.nope(lockReason() + '.') : lockReason() + '.');
     var ya = S().yearActs, list = ya.celebs;
-    if (!list) { list = ya.celebs = []; for (var i = 0; i < 3; i++) { var mk = make(); if (mk) list.push(mk); } }
+    if (!list) {
+      list = ya.celebs = [];
+      var names = [];
+      for (var i = 0; i < 5; i++) {
+        var mk = make(null, names);
+        if (mk) { list.push(mk); names.push((String(mk.first || '') + ' ' + String(mk.last || '')).toLowerCase()); }
+      }
+    }
     ui().menu('Celebrity dating ⭐', function () {
       var items = [{ info: true, html: '<p class="muted">An invite-only dating app for famous people. My fame and looks against theirs decide it; working in the same industry helps. New faces every year.</p>' }];
       if (E.partner()) items.push({ info: true, html: '<p class="small muted">I\'m in a relationship, so anything here stays friendly.</p>' });
@@ -125,8 +226,8 @@ TL.celebs = (function () {
     return done(U.pick(party ? [c.first + ' was polite, then disappeared with their entourage.', c.first + '\'s publicist steered them away from me all night.'] : ['Left on read by ' + c.first + '. 💀', c.first + ' never answered. Their team probably filters DMs.', c.first + ' replied with a single 👍. That\'s a no.']));
   }
 
-  // ---- meeting real stars. Real people only ever appear as moments (a selfie,
-  // a chat, a shoutout), never as someone in my life I could date, insult or sue.
+  // ---- meeting real stars. Encounters can be brief moments; some can also
+  // become real relationships with the full celebrity fallout.
   // [name, first year, last year active] (a star who has died stops appearing).
   // [name, first year, last year active, genre]
   var MUSIC = [['Billie Holiday', 1935, 1959, 'Jazz'], ['Ella Fitzgerald', 1935, 1990, 'Jazz'], ['Louis Armstrong', 1925, 1971, 'Jazz'], ['Duke Ellington', 1925, 1974, 'Jazz'], ['Frank Sinatra', 1940, 1990, 'Pop'], ['Miles Davis', 1949, 1991, 'Jazz'], ['Elvis Presley', 1956, 1977, 'Rock'], ['Johnny Cash', 1955, 2003, 'Country'], ['Ray Charles', 1955, 2004, 'R&B'], ['Aretha Franklin', 1961, 2017, 'R&B'], ['Paul McCartney', 1962, 2030, 'Rock'], ['Bob Dylan', 1962, 2030, 'Indie'], ['Mick Jagger', 1963, 2030, 'Rock'], ['Stevie Wonder', 1963, 2030, 'R&B'], ['Diana Ross', 1964, 2020, 'R&B'], ['Dolly Parton', 1967, 2035, 'Country'], ['Elton John', 1970, 2025, 'Pop'], ['Willie Nelson', 1970, 2030, 'Country'], ['Michael Jackson', 1971, 2009, 'Pop'], ['Bruce Springsteen', 1973, 2030, 'Rock'], ['Prince', 1979, 2016, 'R&B'], ['Madonna', 1983, 2030, 'Pop'], ['Whitney Houston', 1985, 2012, 'R&B'], ['Gloria Estefan', 1985, 2020, 'Latin'], ['Mariah Carey', 1990, 2035, 'R&B'], ['Celine Dion', 1990, 2030, 'Pop'], ['Garth Brooks', 1989, 2030, 'Country'], ['Tupac Shakur', 1991, 1996, 'Hip Hop'], ['Dr. Dre', 1992, 2030, 'Hip Hop'], ['Thom Yorke', 1993, 2030, 'Indie'], ['Jay-Z', 1996, 2035, 'Hip Hop'], ['Usher', 1997, 2035, 'R&B'], ['Beyoncé', 1998, 2040, 'R&B'], ['Britney Spears', 1998, 2016, 'Pop'], ['Shakira', 1998, 2035, 'Latin'], ['Ricky Martin', 1998, 2030, 'Latin'], ['Eminem', 1999, 2035, 'Hip Hop'], ['Avicii', 2011, 2018, 'EDM'], ['Travis Scott', 2015, 2040, 'Hip Hop'], ['Rihanna', 2005, 2035, 'Pop'], ['Taylor Swift', 2006, 2045, 'Pop'], ['Adele', 2008, 2040, 'Pop'], ['Lady Gaga', 2008, 2045, 'Pop'], ['Drake', 2009, 2040, 'Hip Hop'], ['David Guetta', 2009, 2035, 'EDM'], ['Calvin Harris', 2009, 2035, 'EDM'], ['Bruno Mars', 2010, 2040, 'Pop'], ['Skrillex', 2011, 2035, 'EDM'], ['Ed Sheeran', 2011, 2040, 'Pop'], ['Kendrick Lamar', 2011, 2045, 'Hip Hop'], ['Lana Del Rey', 2012, 2040, 'Indie'], ['Ariana Grande', 2013, 2045, 'Pop'], ['Luke Combs', 2017, 2045, 'Country'], ['SZA', 2017, 2045, 'R&B'], ['Phoebe Bridgers', 2017, 2045, 'Indie'], ['Bad Bunny', 2018, 2045, 'Latin'], ['Karol G', 2018, 2045, 'Latin'], ['Billie Eilish', 2019, 2050, 'Pop'], ['Marshmello', 2016, 2045, 'EDM'], ['Olivia Rodrigo', 2021, 2050, 'Pop'], ['Morgan Wallen', 2020, 2045, 'Country']];
