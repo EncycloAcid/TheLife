@@ -554,7 +554,8 @@ TL.actions = (function () {
     opts.push({ label: '🏠 Adoption agency', fn: adopt });
     ui().choose('Fertility options', 'How do we want to grow our family with ' + p.first + '?', opts);
   }
-  function engage(p, note) {
+  function engage(p, note, rings) {
+    if (rings.length) S().assets = S().assets.filter(function (a) { return a !== rings[0]; });
     p.role = 'fiance'; E.stat('happy', 15);
     done(good(p.first + ' said YES! We\'re engaged! 💍' + (note ? ' ' + note : '')));
   }
@@ -562,20 +563,20 @@ TL.actions = (function () {
     var rings = S().assets.filter(function (a) { return a.kind === 'jewelry' && a.ring; });
     var ringBonus = rings.length ? (rings[0].price > E.$(20000) ? 0.25 : 0.1) : -0.15;
     if (U.chance(p.rel / 110 + ringBonus)) {
-      if (rings.length) S().assets = S().assets.filter(function (a) { return a !== rings[0]; });
       if (p.celeb) {
         ui().choose('Their team demands a prenup', p.first + '\'s team wants a prenuptial agreement before we marry.', [
-          { label: 'Sign their prenup', fn: function () { p.celebPrenup = true; engage(p, 'I signed their prenup.'); } },
+          { label: 'Sign their prenup', fn: function () { p.celebPrenup = true; engage(p, 'I signed their prenup.', rings); } },
           { label: 'Refuse', fn: function () {
             p.celebPrenup = false;
             if (U.chance(0.5)) {
               E.rel(p, -20); p.role = 'ex'; S().counts.exes++; celebrityBreakup(p, 3, 'The prenup dispute became a breakup headline.');
               done(bad(p.first + ' called it off after I refused the prenup. 💔'));
-            } else engage(p, 'They agreed to marry without a prenup.');
+            } else engage(p, 'They agreed to marry without a prenup.', rings);
           } }
         ]);
         return;
       }
+      if (rings.length) S().assets = S().assets.filter(function (a) { return a !== rings[0]; });
       p.role = 'fiance'; E.stat('happy', 15);
       done(good(p.first + ' said YES! We\'re engaged! 💍'));
     } else { E.rel(p, -20); done(bad(p.first + ' said no. 💔' + (rings.length ? '' : ' (Maybe buy a ring first.)'))); }
