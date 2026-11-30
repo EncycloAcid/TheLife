@@ -1404,7 +1404,7 @@ TL.actions = (function () {
       if (!entry) { ui().toast('Gemini Nano couldn\'t answer right now.'); return; }
       if (used('diary')) return;
       use('diary');
-      E.log('📔 I wrote in my diary.');
+      E.log('📔 Dear diary: ' + entry.replace(/\s+/g, ' ').trim());
       E.save();
       ui().refresh();
       ui().safeAlert('📔 My diary', entry);
