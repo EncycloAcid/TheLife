@@ -204,8 +204,8 @@ TL.celebs = (function () {
         if (U.chance(0.3)) E.log('💸 I can\'t keep up with ' + p.first + '\'s celebrity lifestyle.', 'bad');
       }
       if (U.chance(0.5)) s.pending.push({ id: U.pick(['celeb_paps', 'celeb_carpet', 'celeb_rumor']), data: { pid: p.id } });
-      if (U.chance(0.25)) s.pending.push({ id: 'celeb_collab', data: { pid: p.id } });
-      if (U.chance(0.12)) s.pending.push({ id: 'celeb_scandal', data: { pid: p.id } });
+      if (!s.prison && U.chance(0.25)) s.pending.push({ id: 'celeb_collab', data: { pid: p.id } });
+      if (!s.prison && U.chance(0.12)) s.pending.push({ id: 'celeb_scandal', data: { pid: p.id } });
     }
     // Famous and single: a star may make the first move.
     else if (!E.partner() && me().age >= 18 && s.fame >= 50 && U.chance(0.12)) s.pending.push({ id: 'celeb_dm', data: {} });
@@ -269,16 +269,17 @@ TL.celebs = (function () {
   } });
 
   def('celeb_collab', { build: function (d) {
-    var p = who(d);
-    if (!p || ['partner', 'fiance', 'spouse'].indexOf(p.role) < 0) return null;
+    var s = S(), p = who(d);
+    if (!s || s.prison || !p || ['partner', 'fiance', 'spouse'].indexOf(p.role) < 0) return null;
     var kd = kind(p.celeb.kind), industry = myIndustry();
-    if (kd && kd.ind === 'music' && industry === 'music') {
+    var activeCareer = TL.stardom && TL.stardom.active() && TL.stardom.kind ? TL.stardom.kind() : null;
+    if (kd && kd.ind === 'music' && industry === 'music' && (activeCareer === 'music' || activeCareer === 'both')) {
       return { icon: '🎵', title: 'Duet single', text: p.first + ' wants to record a duet with me. The label thinks it could be a hit.', choices: [
         { label: 'Record it together', run: function () { var fans = Math.round(p.celeb.fame * U.rand(2000, 6000)), pay = U.rand(50, 300) * 1000; TL.music.addFans(fans); TL.music.pay(pay); E.rel(p, 5); return good('Our duet blew up. I gained ' + TL.music.formatCount(fans) + ' fans, and the single paid ' + E.fmt(E.$(pay)) + '. 🎤'); } },
         { label: 'Keep the song private', run: function () { E.rel(p, -3); return bad('We decided not to release it. The studio was disappointed.'); } }
       ] };
     }
-    if (kd && kd.ind === 'acting' && industry === 'acting') {
+    if (kd && kd.ind === 'acting' && industry === 'acting' && (activeCareer === 'acting' || activeCareer === 'both')) {
       return { icon: '🎬', title: 'Film together', text: p.first + ' has a role for me in an upcoming film.', choices: [
         { label: 'Take the role', run: function () {
           var fee = U.rand(100, 800) * 1000;
