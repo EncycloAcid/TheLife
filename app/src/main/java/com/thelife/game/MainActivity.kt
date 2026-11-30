@@ -92,7 +92,7 @@ class MainActivity : ComponentActivity() {
         } else {
             webView.loadUrl(GAME_URL)
         }
-        lifecycleScope.launch { nanoBridge.checkStatus() }
+        lifecycleScope.launch { nanoBridge.checkAll() }
 
         // Route the system back gesture through the game's own navigation first.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -145,6 +145,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         webView.onResume()
+        lifecycleScope.launch { nanoBridge.checkAll() }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

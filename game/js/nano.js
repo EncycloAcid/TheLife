@@ -10,8 +10,31 @@
     if (!b) return 'none';
     try {
       var value = b.status();
-      return ['checking', 'downloadable', 'downloading', 'available', 'unsupported'].indexOf(value) >= 0 ? value : 'unsupported';
+      return ['checking', 'downloadable', 'downloading', 'available', 'unsupported', 'error'].indexOf(value) >= 0 ? value : 'unsupported';
     } catch (e) { return 'unsupported'; }
+  }
+  function models() {
+    var b = bridge();
+    if (!b || typeof b.models !== 'function') return [];
+    try {
+      var value = JSON.parse(b.models());
+      return Array.isArray(value) ? value : [];
+    } catch (e) { return []; }
+  }
+  function select(id) {
+    var b = bridge();
+    if (!b || typeof b.select !== 'function') return false;
+    try { b.select(String(id || '')); return true; } catch (e) { return false; }
+  }
+  function recheck() {
+    var b = bridge();
+    if (!b || typeof b.recheck !== 'function') return false;
+    try { b.recheck(); return true; } catch (e) { return false; }
+  }
+  function lastError() {
+    var b = bridge();
+    if (!b || typeof b.lastError !== 'function') return '';
+    try { return String(b.lastError() || ''); } catch (e) { return ''; }
   }
   function settingEnabled() {
     try {
@@ -68,5 +91,5 @@
     return id;
   }
 
-  TL.nano = { bridge: bridge, status: status, on: on, ask: ask, clean: clean };
+  TL.nano = { bridge: bridge, status: status, models: models, select: select, recheck: recheck, lastError: lastError, on: on, ask: ask, clean: clean };
 })(typeof window !== 'undefined' ? window : globalThis);

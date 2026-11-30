@@ -187,25 +187,58 @@ TL.ui = (function () {
     } catch (e) { }
   }
   function settingsMenu() {
+    var nanoBridge = TL.nano && TL.nano.bridge ? TL.nano.bridge() : null;
+    if (nanoBridge && TL.nano && typeof TL.nano.recheck === 'function') TL.nano.recheck();
     menu('Settings', function () {
       var g = E.loadGlobal(), st = g.settings || {}, size = st.textSize || 16, theme = st.theme || 'system';
       function set(key, val) { g.settings = g.settings || {}; g.settings[key] = val; E.saveGlobal(g); applySettings(); renderSheet(); }
-      var nanoRows = [], nanoBridge = TL.nano && TL.nano.bridge ? TL.nano.bridge() : null;
+      var nanoRows = [];
       if (nanoBridge) {
-        var nanoStatus = TL.nano.status();
+        var nanoStatus = TL.nano.status(), models = TL.nano.models(), selectedModel = null;
+        models.forEach(function (model) { if (model.selected) selectedModel = model; });
+        selectedModel = selectedModel || models[0] || null;
+        function statusLabel(status) {
+          if (status === 'available') return 'Available';
+          if (status === 'downloading') return 'Downloading…';
+          if (status === 'downloadable') return 'Download needed';
+          if (status === 'unsupported') return 'Not available on this phone';
+          if (status === 'error') return 'Couldn\'t check';
+          return 'Checking…';
+        }
+        function statusIcon(status) {
+          if (status === 'available') return '✅';
+          if (status === 'downloadable') return '⬇️';
+          if (status === 'unsupported') return 'ℹ️';
+          if (status === 'error') return '⚠️';
+          return '⏳';
+        }
+        var selectedLabel = selectedModel ? selectedModel.label : 'Gemini Nano';
+        var detail = '';
+        if (nanoStatus === 'error') detail = TL.nano.lastError() || (selectedModel && selectedModel.error) || '';
+        else if (selectedModel && selectedModel.model) detail = selectedModel.model;
+        else if (selectedModel && selectedModel.error) detail = selectedModel.error;
         nanoRows.push({ section: 'On-device AI' });
+        nanoRows.push({ icon: statusIcon(nanoStatus), label: statusLabel(nanoStatus), sub: selectedLabel + (detail ? ' · ' + detail : '') });
+        if (models.length) {
+          nanoRows.push({
+            icon: '🧠', label: 'Model', sub: selectedLabel,
+            onClick: function () {
+              choose('Gemini Nano model', 'Choose which on-device model to use.', models.map(function (model) {
+                var info = model.model || (model.status === 'error' ? model.error : '');
+                return {
+                  label: model.label + ' — ' + statusLabel(model.status) + (info ? ' (' + info + ')' : ''),
+                  fn: function () { TL.nano.select(model.id); renderSheet(); }
+                };
+              }));
+            }
+          });
+        }
         if (nanoStatus === 'available') {
-          nanoRows.push({ icon: '✅', label: 'Available', sub: 'Gemini Nano is ready on this device' });
           nanoRows.push({ icon: '✨', label: 'Use Gemini Nano', sub: 'Generate replies on this device', toggle: st.ai !== false, onClick: function () { set('ai', st.ai === false); } });
         } else if (nanoStatus === 'downloadable') {
-          nanoRows.push({ icon: '⬇️', label: 'Download Gemini Nano', sub: 'Download the on-device model', onClick: function () { try { nanoBridge.download(); } catch (e) { } renderSheet(); } });
-        } else if (nanoStatus === 'downloading') {
-          nanoRows.push({ icon: '⏳', label: 'Downloading…', sub: 'Gemini Nano is downloading' });
-        } else if (nanoStatus === 'checking') {
-          nanoRows.push({ icon: '⏳', label: 'Checking availability…' });
-        } else {
-          nanoRows.push({ icon: 'ℹ️', label: 'Not supported on this device' });
+          nanoRows.push({ icon: '⬇️', label: 'Download Gemini Nano', sub: 'Download ' + selectedLabel, onClick: function () { try { nanoBridge.download(); } catch (e) { } renderSheet(); } });
         }
+        nanoRows.push({ icon: '🔄', label: 'Check again', sub: 'Refresh model availability', onClick: function () { TL.nano.recheck(); toast('Checking Gemini Nano…'); } });
       }
       return [{ section: 'Theme' }].concat(THEMES.map(function (t) {
         return { icon: t[2], label: t[1], radio: t[0] === theme, onClick: function () { set('theme', t[0]); } };
