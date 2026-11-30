@@ -12,6 +12,7 @@ var NEEDS_DATA=['funeral','spouse_leaves','pregnancy','crime_caught'];
 var LIVES=+process.argv[2]||120;
 var celebFixtureBuilt={};
 var spotlightFixtureBuilt={};
+var actingFixtureBuilt={};
 function setupStardom(id,mode){
   if(!/^st_/.test(id))return;
   var s=TL.S;
@@ -57,6 +58,30 @@ function setupSpotlight(id,mode){
   if(id==='spot_list')data={list:'TIME 100'};
   return {data:data};
 }
+function setupActing(id,mode){
+  var eventIds=['ac_iconic','ac_comiccon','ac_cameo','ac_campaign','ac_testscreen','ac_strike'];
+  if(eventIds.indexOf(id)<0)return null;
+  var s=TL.S,y=id==='ac_strike'?2023:2024;
+  s.country='United States';s.year=y;s.dead=false;s.prison=false;s.me.age=35;s.me.gender='M';s.me.looks=80;s.fame=85;s.money=E.$(100000000);s.people=[];
+  s.acting={rep:90,retired:null,credits:[],series:null,slate:[],skill:80,craft:{dra:80,act:80,com:80},earn:0,awards:[],wins:0,noms:0,best:90,agent:null,iconic:{}};
+  s.job={career:'actor',acting:true,fame:true,level:0,perf:60,years:1,levelYears:1,mult:1,company:'Freelance',salary:0,title:'Actor'};
+  var data={};
+  if(id==='ac_iconic')data={id:'batman',y:y,rival:'Rival Actor'};
+  if(id==='ac_comiccon'||id==='ac_cameo')s.acting.iconic.batman={holder:'me',since:2020,sagaId:'saga'};
+  if(id==='ac_comiccon')data={id:'batman',year:y};
+  if(id==='ac_cameo')data={id:'batman',year:y,fee:400000};
+  if(id==='ac_campaign'){
+    data={title:'Test Picture',year:y};
+    s.acting.credits=[{year:y,title:data.title,kind:'studio',part:'Lead',review:90,studio:'Test Studio'}];
+    s.acting.pendingNomination={year:y,title:data.title,review:90};
+  }
+  if(id==='ac_testscreen'){
+    data={title:'Test Blockbuster',year:y};
+    s.acting.slate=[{kind:'blockbuster',title:data.title,screeningYear:y,prep:0}];
+  }
+  if(id==='ac_strike')data={year:y};
+  return {data:data};
+}
 for(var life=0;life<LIVES;life++){
   var c=countries[life%countries.length];E.newLife({country:c,royal:Math.random()<0.3,year:c==='Roman Empire'?60:c==='Kingdom of England'?1300:c==='Viking Norway'?950:undefined});
   var target=10+Math.floor(Math.random()*60),s=TL.S;
@@ -74,14 +99,15 @@ for(var life=0;life<LIVES;life++){
         setupStardom(id,mode);
         var celeb=setupCelebs(id,mode);
         var spot=setupSpotlight(id,mode);
-        var data=id==='st_buyout'?{name:'Test Brand',year:2020}:celeb?{pid:celeb.id}:spot?spot.data:{};
+        var acting=setupActing(id,mode);
+        var data=id==='st_buyout'?{name:'Test Brand',year:2020}:celeb?{pid:celeb.id}:spot?spot.data:acting?acting.data:{};
         var ev;try{ev=TL.events.build({id:id,data:data});}catch(e){fails[id+' build']=e.message;break;}
         if(!ev){if(/^spot_/.test(id))continue;break;}built[id]=1;
         if(celeb)celebFixtureBuilt[id+':'+mode]=1;
         if(spot)spotlightFixtureBuilt[id+':'+mode]=1;
+        if(acting)actingFixtureBuilt[id+':'+mode]=1;
         if(ch>=ev.choices.length)break;
-        TL.S.pending=[{id:id,data:{}}];
-        if(celeb)TL.S.pending[0].data={pid:celeb.id};
+        TL.S.pending=[{id:id,data:data||{}}];
         try{TL.events.resolve(ch);runs++;}catch(e){fails[id+' choice '+ch+(mode?' (after quitting)':'')]=e.message+' @ '+(e.stack.split('\n')[1]||'').trim();}
       }while(ch<6);
     }
@@ -95,5 +121,8 @@ if(celebBuilt!==celebIds.length)fails.celeb_fixture=celebBuilt+'/'+celebIds.leng
 var spotIds=scriptedIds.filter(function(id){return /^spot_/.test(id);}),spotBuilt=spotIds.filter(function(id){return built[id];}).length;
 if(spotBuilt!==spotIds.length)fails.spotlight_fixture=spotBuilt+'/'+spotIds.length+' spotlight events built';
 ['spot_booking:0','spot_fan:0','spot_paps:0','spot_stalker:0','spot_stalker:1','spot_gifting:0','spot_list:0','spot_backlash:1'].forEach(function(k){if(!spotlightFixtureBuilt[k])fails['spotlight_fixture_'+k]='event fixture not built';});
-console.log('events',ids.length+' (random '+randomIds.length+', scripted '+scriptedIds.length+') · built: random '+randomBuilt+'/'+randomIds.length+', scripted '+scriptedBuilt+'/'+scriptedIds.length+', Stardom '+stardomBuilt+'/'+stardomIds.length+', Celeb '+celebBuilt+'/'+celebIds.length+', Spotlight '+spotBuilt+'/'+spotIds.length,'· choices run:',runs);
+var actingIds=['ac_iconic','ac_comiccon','ac_cameo','ac_campaign','ac_testscreen','ac_strike'],actingBuilt=actingIds.filter(function(id){return built[id];}).length;
+if(actingBuilt!==actingIds.length)fails.acting_fixture=actingBuilt+'/'+actingIds.length+' Acting events built';
+actingIds.forEach(function(id){[0,1].forEach(function(mode){if(!actingFixtureBuilt[id+':'+mode])fails['acting_fixture_'+id+':'+mode]='event fixture not built';});});
+console.log('events',ids.length+' (random '+randomIds.length+', scripted '+scriptedIds.length+') · built: random '+randomBuilt+'/'+randomIds.length+', scripted '+scriptedBuilt+'/'+scriptedIds.length+', Stardom '+stardomBuilt+'/'+stardomIds.length+', Celeb '+celebBuilt+'/'+celebIds.length+', Spotlight '+spotBuilt+'/'+spotIds.length+', Acting '+actingBuilt+'/'+actingIds.length,'· choices run:',runs);
 var n=Object.keys(fails).length;console.log(n?'FAILURES '+n:'OK every event and choice ran cleanly');Object.keys(fails).slice(0,40).forEach(k=>console.log(' ',k,'→',fails[k]));process.exit(n?1:0);

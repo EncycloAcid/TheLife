@@ -174,6 +174,7 @@ TL.acting = (function () {
   // Three casting calls, fixed for the year once seen.
   function calls() {
     var x = st(), s = S();
+    if (x.strikeYear === s.year) return [];
     if (x.calls && x.calls.year === s.year) return x.calls.list;
     var kid = me().age < 18, reach = x.rep + (x.agent ? x.agent.tier * 5 : 0), pool = KID_KINDS;
     if (!kid) LADDER.forEach(function (l) { if (reach >= l[0]) pool = l[1]; });
@@ -426,7 +427,9 @@ TL.acting = (function () {
   }
   function retire() {
     ui().confirm('Retire from acting?', 'Hang it up for good?', function () {
-      var x = st(); x.retired = S().year; x.series = null;
+      var x = st();
+      ICONIC.forEach(function (r) { dropIconic(x, r.id, 'recast'); });
+      x.retired = S().year; x.series = null;
       if (hasJob()) E.quitJob(true);
       ui().back(); done('I retired from acting after ' + U.plural(x.credits.length, 'credit') + '. 🎬');
     });
@@ -435,13 +438,15 @@ TL.acting = (function () {
   // ------------------------------------------------------------ menus
   function card(x) {
     var aw = (S().awards || []).filter(function (a) { return /Academy|Emmy|Golden Globe|Tony/.test(a.award); });
+    var roles = Array.isArray(x.iconicRoles) ? x.iconicRoles : [];
     return '<div class="ac-card"><div class="ac-top"><span class="ac-ico">' + (x.agent && x.agent.tier >= 2 && TL.logos ? TL.logos.badge(x.agent.name) : '🎬') + '</span><div><div class="ac-name">' + U.esc(title()) + '</div><div class="ac-sub">' + (x.agent ? 'Repped by ' + U.esc(x.agent.name) : 'No agent') + ' · ' + U.plural(x.credits.length, 'credit') + (aw.length ? ' · 🏆 ' + aw.length : '') + '</div></div></div>' +
       '<div class="hb-arch">' + typeName(strongest(x)) + (typecast(x) ? (typecast(x) === strongest(x) ? ' · typecast' : ' · typecast as ' + typeName(typecast(x)).toLowerCase()) : '') + (x.muse ? ' · ' + U.esc(x.muse) + '\'s muse' : '') + '</div>' +
       '<div class="minibar wide"><span>Craft ' + Math.round(x.skill) + '</span><span class="track"><span class="fill ' + (x.skill >= 66 ? 'hi' : x.skill >= 33 ? 'mid' : 'lo') + '" style="width:' + Math.round(x.skill) + '%"></span></span></div>' +
       CRAFT.map(function (c) { var v = ca(x, c[0]); return '<div class="minibar wide"><span>' + c[1] + ' ' + v + '</span><span class="track"><span class="fill ' + (v >= 66 ? 'hi' : v >= 33 ? 'mid' : 'lo') + '" style="width:' + v + '%"></span></span></div>'; }).join('') +
       '<div class="minibar wide"><span>Star power ' + Math.round(x.rep) + '</span><span class="track"><span class="fill ' + (x.rep >= 60 ? 'hi' : x.rep >= 25 ? 'mid' : 'lo') + '" style="width:' + Math.min(100, Math.round(x.rep)) + '%"></span></span></div>' +
       (x.series ? '<div class="ac-line">📺 Series regular on "' + U.esc(x.series.title) + '" (' + U.esc(x.series.network) + ')' + (x.series.seasons ? ', ' + U.plural(x.series.seasons, 'season') : '') + '</div>' : '') +
-      (x.slate.length ? '<div class="ac-line">🎞️ Coming out this year: ' + x.slate.map(function (r) { return '"' + U.esc(r.title) + '"'; }).join(', ') + '</div>' : '') + '</div>';
+      (x.slate.length ? '<div class="ac-line">🎞️ Coming out this year: ' + x.slate.map(function (r) { return '"' + U.esc(r.title) + '"'; }).join(', ') + '</div>' : '') +
+      (roles.length ? '<div class="ac-line">🦸 Iconic roles: ' + roles.map(function (r) { return U.esc(r.name); }).join(', ') + '</div>' : '') + '</div>';
   }
   function menu() {
     var x = st();
@@ -489,7 +494,7 @@ TL.acting = (function () {
   }
   function highlights() {
     ui().menu('Career highlights', function () {
-      var x = st(), rows = [], aws = (S().awards || []).filter(function (a) { return /Academy|Emmy|Golden Globe|Tony/.test(a.award); });
+      var x = st(), rows = [], roles = Array.isArray(x.iconicRoles) ? x.iconicRoles : [], aws = (S().awards || []).filter(function (a) { return /Academy|Emmy|Golden Globe|Tony/.test(a.award); });
       var films = x.credits.filter(function (r) { return r.gross; }), total = films.reduce(function (t, r) { return t + r.gross; }, 0);
       var top = films.slice().sort(function (a, b) { return b.gross - a.gross; })[0], best = x.credits.filter(function (r) { return r.review != null && r.kind !== 'commercial'; }).sort(function (a, b) { return b.review - a.review; })[0];
       var dirs = {}; x.credits.forEach(function (r) { if (r.director) dirs[r.director] = (dirs[r.director] || 0) + 1; });
@@ -503,6 +508,7 @@ TL.acting = (function () {
       if (best) rows.push({ icon: '⭐', label: 'Best reviewed: "' + best.title + '"', sub: rt(best.review, best.year) + ' (' + best.year + ')' });
       if (fav && dirs[fav] >= 2) rows.push({ icon: '🎥', label: 'Favorite director: ' + fav, sub: U.plural(dirs[fav], 'project') + ' together' + (x.muse === fav ? ' · their muse' : '') });
       if (x.produced) rows.push({ icon: '🎥', label: 'Produced ' + U.plural(x.produced, 'film') });
+      roles.forEach(function (r) { rows.push({ icon: '🦸', label: 'Played ' + r.name, sub: 'Cast in ' + r.year }); });
       var dd = x.credits.filter(function (c) { return c.directed; });
       if (dd.length) rows.push({ icon: '🎬', label: 'Directed ' + U.plural(dd.length, 'film'), sub: 'Best reviewed: "' + dd.slice().sort(function (a, b) { return b.review - a.review; })[0].title + '"' + (x.dirNoms ? ' · ' + U.plural(x.dirNoms, 'Best Director nomination') : '') });
       if (x.walk) rows.push({ icon: '⭐', label: 'Star on the Hollywood Walk of Fame', sub: 'Unveiled in ' + x.walk });
@@ -556,6 +562,7 @@ TL.acting = (function () {
     if (c.verdict === 'bomb' || c.verdict === 'flop' || (n >= 3 && U.chance(0.2 + (n - 3) * 0.2))) {
       g.status = 'ended'; g.ended = y;
       E.log('🎬 ' + g.studio + ' closed the book on the "' + g.name + '" franchise after ' + U.plural(n, 'film') + '.', '');
+      if (g.iconicId) dropIconic(x, g.iconicId, 'ended');
       return;
     }
     g.due = y + U.rand(2, 3);
@@ -583,7 +590,7 @@ TL.acting = (function () {
     var s = S(), y = s.year;
     (x.sagas || []).forEach(function (g) {
       if (g.status === 'active' && g.due && y >= g.due && g.asked !== y) {
-        if (x.retired || s.prison) { g.status = 'recast'; g.due = y + 1; return; }
+        if (x.retired || s.prison) { g.status = 'recast'; g.due = y + 1; if (g.iconicId) dropIconic(x, g.iconicId, 'recast'); return; }
         g.asked = y; s.pending.push({ id: 'ac_sequel', data: { id: g.id, year: y } });
       } else if (g.status === 'recast' && y >= g.due) {
         g.status = 'ended'; g.ended = y;
@@ -613,6 +620,200 @@ TL.acting = (function () {
     g.fee = fee; if (g.contract > 0) g.contract--;
     x.slate.push(c); pay(fee); E.stat('happy', 8);
     return c;
+  }
+
+  // ------------------------------------------------------------ iconic roles
+  var ICONIC = [
+    { id: 'batman', name: 'Batman', gender: 'M', ages: [25, 50], craft: 'act', medium: 'film', from: 1943, studio: function (y) { return y < 1966 ? 'Columbia Pictures' : 'Warner Bros.'; }, icon: '🦇', titles: ['The Batman', 'Batman Begins', 'Batman'], holders: [['Lewis Wilson', 1943], ['Robert Lowery', 1949], ['Adam West', 1966], ['Michael Keaton', 1989], ['Val Kilmer', 1995], ['George Clooney', 1997], ['Christian Bale', 2005], ['Ben Affleck', 2016], ['Robert Pattinson', 2022]] },
+    { id: 'superman', name: 'Superman', gender: 'M', ages: [25, 45], craft: 'act', medium: 'film', from: 1948, studio: function (y) { return y < 1978 ? 'Columbia Pictures' : 'Warner Bros.'; }, icon: '🦸', titles: ['Superman', 'Man of Steel', 'Superman: Legacy'], holders: [['Kirk Alyn', 1948], ['George Reeves', 1951], ['Christopher Reeve', 1978], ['Dean Cain', 1993], ['Brandon Routh', 2006], ['Henry Cavill', 2013], ['David Corenswet', 2025]] },
+    { id: 'bond', name: 'James Bond', gender: 'M', ages: [30, 48], craft: 'pre', medium: 'film', from: 1962, studio: 'Eon Productions', icon: '🕴️', titles: ['Dr. No', 'Goldfinger', 'Casino Royale'], holders: [['Sean Connery', 1962], ['George Lazenby', 1969], ['Roger Moore', 1973], ['Timothy Dalton', 1987], ['Pierce Brosnan', 1995], ['Daniel Craig', 2006]] },
+    { id: 'spiderman', name: 'Spider-Man', gender: 'M', ages: [18, 32], craft: 'act', medium: 'film', from: 1977, studio: 'Sony Pictures', icon: '🕷️', titles: ['Spider-Man', 'The Amazing Spider-Man', 'Spider-Man: Homecoming'], holders: [['Nicholas Hammond', 1977], ['Tobey Maguire', 2002], ['Andrew Garfield', 2012], ['Tom Holland', 2016]] },
+    { id: 'wonderwoman', name: 'Wonder Woman', gender: 'F', ages: [22, 40], craft: 'act', medium: 'film', from: 1975, studio: 'Warner Bros.', icon: '🛡️', titles: ['Wonder Woman', 'Wonder Woman: Themyscira'], holders: [['Lynda Carter', 1975], ['Gal Gadot', 2016]] },
+    { id: 'catwoman', name: 'Catwoman', gender: 'F', ages: [22, 45], craft: 'pre', medium: 'film', from: 1966, studio: 'Warner Bros.', icon: '🐈‍⬛', titles: ['Catwoman', 'The Catwoman'], holders: [['Julie Newmar', 1966], ['Michelle Pfeiffer', 1992], ['Halle Berry', 2004], ['Anne Hathaway', 2012], ['Zoë Kravitz', 2022]] },
+    { id: 'joker', name: 'the Joker', gender: 'M', ages: [25, 60], craft: 'dra', medium: 'film', from: 1966, studio: 'Warner Bros.', icon: '🃏', titles: ['Joker', 'The Joker'], holders: [['Cesar Romero', 1966], ['Jack Nicholson', 1989], ['Heath Ledger', 2008], ['Jared Leto', 2016], ['Joaquin Phoenix', 2019], ['Barry Keoghan', 2022]] },
+    { id: 'wolverine', name: 'Wolverine', gender: 'M', ages: [28, 50], craft: 'act', medium: 'film', from: 2000, studio: '20th Century Studios', icon: '🐺', titles: ['X-Men', 'The Wolverine', 'Logan'], holders: [['Hugh Jackman', 2000]] },
+    { id: 'ironman', name: 'Iron Man', gender: 'M', ages: [30, 55], craft: 'pre', medium: 'film', from: 2008, studio: 'Marvel Studios', icon: '🦾', titles: ['Iron Man', 'Iron Man: Armor Wars'], holders: [['Robert Downey Jr.', 2008]] },
+    { id: 'cap', name: 'Captain America', gender: 'M', ages: [25, 42], craft: 'act', medium: 'film', from: 2011, studio: 'Marvel Studios', icon: '🇺🇸', titles: ['Captain America: The First Avenger', 'Captain America'], holders: [['Chris Evans', 2011]] },
+    { id: 'sherlock', name: 'Sherlock Holmes', gender: 'M', ages: [28, 60], craft: 'dra', medium: 'film', from: 1922, studio: 'Warner Bros.', icon: '🔎', titles: ['Sherlock Holmes', 'The Hound of the Baskervilles'], holders: [['John Barrymore', 1922], ['Basil Rathbone', 1939], ['Jeremy Brett', 1984], ['Robert Downey Jr.', 2009], ['Benedict Cumberbatch', 2010]] },
+    { id: 'doctorwho', name: 'the Doctor', gender: function (y) { return y < 2017 ? 'M' : 'A'; }, ages: [25, 65], craft: 'com', medium: 'tv', from: 1963, studio: 'BBC', icon: '🌀', titles: ['Doctor Who'], holders: [['William Hartnell', 1963], ['Patrick Troughton', 1966], ['Jon Pertwee', 1970], ['Tom Baker', 1974], ['Peter Davison', 1981], ['Colin Baker', 1984], ['Sylvester McCoy', 1987], ['Christopher Eccleston', 2005], ['David Tennant', 2005], ['Matt Smith', 2010], ['Peter Capaldi', 2014], ['Jodie Whittaker', 2018], ['Ncuti Gatwa', 2023]] },
+    { id: 'tarzan', name: 'Tarzan', gender: 'M', ages: [20, 40], craft: 'act', medium: 'film', from: 1918, studio: 'MGM', icon: '🌿', titles: ['Tarzan', 'Tarzan of the Apes'], holders: [['Elmo Lincoln', 1918], ['Johnny Weissmuller', 1932], ['Lex Barker', 1949], ['Gordon Scott', 1955], ['Alexander Skarsgård', 2016]] },
+    { id: 'dracula', name: 'Count Dracula', gender: 'M', ages: [30, 65], craft: 'pre', medium: 'film', from: 1931, studio: 'Universal', icon: '🧛', titles: ['Dracula', 'Count Dracula'], holders: [['Bela Lugosi', 1931], ['Christopher Lee', 1958], ['Frank Langella', 1979], ['Gary Oldman', 1992]] },
+    { id: 'zorro', name: 'Zorro', gender: 'M', ages: [22, 45], craft: 'act', medium: 'film', from: 1920, studio: '20th Century Studios', icon: '🤺', titles: ['The Mark of Zorro', 'The Mask of Zorro'], holders: [['Douglas Fairbanks', 1920], ['Tyrone Power', 1940], ['Guy Williams', 1957], ['Antonio Banderas', 1998]] },
+    { id: 'laracroft', name: 'Lara Croft', gender: 'F', ages: [22, 38], craft: 'act', medium: 'film', from: 2001, studio: 'Paramount', icon: '🧭', titles: ['Lara Croft: Tomb Raider', 'Tomb Raider'], holders: [['Angelina Jolie', 2001], ['Alicia Vikander', 2018]] },
+    { id: 'jackryan', name: 'Jack Ryan', gender: 'M', ages: [28, 50], craft: 'dra', medium: 'film', from: 1990, studio: 'Paramount', icon: '🕵️', titles: ['The Hunt for Red October', 'Clear and Present Danger', 'Jack Ryan'], holders: [['Alec Baldwin', 1990], ['Harrison Ford', 1992], ['Ben Affleck', 2002], ['Chris Pine', 2014], ['John Krasinski', 2018]] },
+    { id: 'poppins', name: 'Mary Poppins', gender: 'F', ages: [25, 45], craft: 'com', medium: 'film', from: 1964, studio: 'Walt Disney Pictures', icon: '☂️', titles: ['Mary Poppins', 'Mary Poppins Returns'], holders: [['Julie Andrews', 1964], ['Emily Blunt', 2018]] },
+    { id: 'wonka', name: 'Willy Wonka', gender: 'M', ages: [30, 60], craft: 'com', medium: 'film', from: 1971, studio: function (y) { return y < 2005 ? 'Paramount' : 'Warner Bros.'; }, icon: '🍫', titles: ['Willy Wonka & the Chocolate Factory', 'Charlie and the Chocolate Factory', 'Wonka'], holders: [['Gene Wilder', 1971], ['Johnny Depp', 2005], ['Timothée Chalamet', 2023]] },
+    { id: 'hamlet', name: 'Hamlet', gender: 'M', ages: [22, 45], craft: 'dra', medium: 'stage', from: 1920, studio: 'Broadway', icon: '🎭', titles: ['Hamlet'], holders: [] },
+    { id: 'phantom', name: 'the Phantom', gender: 'M', ages: [25, 55], craft: 'pre', medium: 'stage', from: 1988, to: 2023, studio: 'Broadway', icon: '🎭', titles: ['The Phantom of the Opera'], holders: [['Michael Crawford', 1988]] }
+  ];
+  function iconicRole(id) { return ICONIC.filter(function (r) { return r.id === id; })[0] || null; }
+  function iconicGender(r, y) { return typeof r.gender === 'function' ? r.gender(y) : r.gender; }
+  function iconicWindow(r, y) {
+    if (r.id === 'doctorwho') return y >= 1963 && (y <= 1989 || y >= 2005);
+    if (r.id === 'phantom') return y === 1988 || y >= 2028;
+    return y >= r.from && (r.to == null || y <= r.to);
+  }
+  function iconicState(x, r, y) {
+    if (!x.iconic || typeof x.iconic !== 'object' || Array.isArray(x.iconic)) x.iconic = {};
+    var state = x.iconic[r.id];
+    if (!state || typeof state !== 'object' || Array.isArray(state)) {
+      var prev = r.holders.filter(function (h) { return h[1] < y; }).pop();
+      state = x.iconic[r.id] = { holder: prev ? prev[0] : null, since: prev ? prev[1] : y, sagaId: null };
+      if (r.id === 'phantom' && y > r.to) state = x.iconic[r.id] = { holder: null, since: r.to, sagaId: null };
+    }
+    if (state.holder !== null && typeof state.holder !== 'string') state.holder = null;
+    if (typeof state.since !== 'number' || !isFinite(state.since)) state.since = y;
+    if (state.sagaId !== null && typeof state.sagaId !== 'string' && typeof state.sagaId !== 'number') state.sagaId = null;
+    return state;
+  }
+  function iconicStudio(r, y) { var n = typeof r.studio === 'function' ? r.studio(y) : r.studio; return eraName(n, y) || n; }
+  function iconicGenre(r) { return r.craft === 'dra' ? 'thriller' : r.craft === 'com' ? 'comedy' : 'action'; }
+  function inventedActor(r, y) {
+    var g = iconicGender(r, y);
+    if (g === 'A') g = U.pick(['M', 'F']);
+    var n = E.randomName(g);
+    return n.first + ' ' + n.last;
+  }
+  function iconicEligible(x, r, y) {
+    var g = iconicGender(r, y);
+    if (me().age < 18 || x.rep < 58 || x.retired || S().prison || me().gender !== g && g !== 'A') return false;
+    if (me().age < r.ages[0] || me().age > r.ages[1] || busy(x) >= 2) return false;
+    if (r.medium === 'tv' && x.series) return false;
+    return true;
+  }
+  function iconicHeadline(x, r, who, y) {
+    if (x.iconicHeadlineYear !== y) { x.iconicHeadlineYear = y; x.iconicHeadlineCount = 0; }
+    if (x.iconicHeadlineCount >= 2) return;
+    x.iconicHeadlineCount++;
+    E.log(r.icon + ' ' + who + ' was cast as ' + r.name + '.', 'good');
+  }
+  function iconicTick(x) {
+    var s = S(), y = s.year;
+    if (!x) return;
+    ICONIC.forEach(function (r) {
+      if (!iconicWindow(r, y)) return;
+      var state = iconicState(x, r, y);
+      if (state.holder === 'me') return;
+      var real = r.holders.filter(function (h) { return h[1] === y; }).pop(), open = !!real;
+      if (!open && r.medium === 'stage') {
+        var since = r.id === 'phantom' ? Math.max(2023, state.since || 2023) : (state.since || y);
+        open = (state.holder == null || y - since >= 5) && U.chance(0.25);
+      } else if (!open) {
+        var last = r.holders.filter(function (h) { return h[1] <= y; }).pop();
+        var lastYear = last ? last[1] : r.from;
+        open = y > lastYear + 8 && (r.id !== 'bond' || y >= 2022) && (state.holder == null || y - state.since >= 8) && U.chance(0.35);
+      }
+      if (!open) return;
+      var rival = real ? real[0] : inventedActor(r, y);
+      if (!iconicEligible(x, r, y)) {
+        state.holder = rival; state.since = y; state.sagaId = null;
+        iconicHeadline(x, r, rival, y);
+      } else if (!s.pending.some(function (q) { return q.id === 'ac_iconic' && q.data && q.data.id === r.id && q.data.y === y; })) {
+        E.queue('ac_iconic', { id: r.id, y: y, rival: rival, real: !!real });
+      }
+    });
+  }
+  function dropIconic(x, id, reason) {
+    var r = iconicRole(id), state = x && x.iconic && x.iconic[id];
+    if (!r || !state || state.holder !== 'me') return;
+    state.holder = null; state.since = S().year; state.sagaId = null;
+    E.log(reason === 'ended' ? '🎬 I hung up ' + r.name + '\'s costume when the saga wrapped.' : '🎬 I\'m no longer ' + r.name + '; the studio recast me.', '');
+  }
+  function iconicResult(x, r, y, rival, won) {
+    var state = iconicState(x, r, y);
+    if (!won) {
+      state.holder = rival; state.since = y; state.sagaId = null;
+      E.log('🎬 The part went to ' + rival + '. I didn\'t get the call.', 'bad');
+      return;
+    }
+    state.holder = 'me'; state.since = y; state.sagaId = null;
+    if (!Array.isArray(x.iconicRoles)) x.iconicRoles = [];
+    if (!x.iconicRoles.some(function (q) { return q.id === r.id; })) x.iconicRoles.push({ id: r.id, name: r.name, year: y });
+    E.achieve('iconic_role');
+    if (r.id === 'bond') E.achieve('bond');
+    if (r.id === 'batman' || r.id === 'superman') E.achieve('caped');
+    if (U.chance(0.6)) {
+      E.fame(3);
+      if (TL.spotlight) TL.spotlight.image(4);
+      E.log('🌟 Fans loved the casting. The costume looks right on me.', 'good');
+    } else {
+      if (TL.spotlight) TL.spotlight.image(-6);
+      E.fame(2);
+      E.log('🗞️ #NotMy' + r.name.replace(/^the /i, '').replace(/[^A-Za-z]/g, '') + ' is trending. The backlash is loud.', 'bad');
+    }
+    ui().choose('🎭 Prepare for ' + r.name, 'The studio wants me camera-ready. How do I train?', [
+      { label: 'Train hard for months', fn: function () { E.stat('health', 5); E.stat('happy', -4); iconicProduction(x, r, y, 3); } },
+      { label: 'Crash diet', fn: function () { E.stat('health', -8); iconicProduction(x, r, y, 4); } },
+      { label: 'Let the suit do the work', fn: function () { iconicProduction(x, r, y, -2); } }
+    ]);
+  }
+  function iconicProduction(x, r, y, prep) {
+    var studio = iconicStudio(r, y), fee, title = U.pick(r.titles), genre = iconicGenre(r);
+    if (r.medium === 'film') {
+      fee = Math.min(25000000, Math.round(U.randf(KINDS.blockbuster.parts.Lead[0], KINDS.blockbuster.parts.Lead[1]) * (1 + x.rep / 200)));
+      var g = newSaga(x, { name: r.name, studio: studio, genre: genre, kind: 'blockbuster', part: 'Lead', role: r.name, contract: 3, fee: fee, iconicId: r.id, director: pickDirector() });
+      var c = shootSequel(x, g, fee, false, title);
+      c.prep = prep; c.costar = pickCostar(); g.iconicId = r.id;
+      x.iconic[r.id].sagaId = g.id;
+      E.achieve('big_break');
+    } else if (r.medium === 'tv') {
+      fee = Math.round(U.randf(KINDS.series.parts['Series lead'][0], KINDS.series.parts['Series lead'][1]) * (1 + x.rep / 200));
+      var series = { kind: 'series', part: 'Series lead', title: title, studio: studio, genre: genre, pay: fee, iconic: r.id };
+      book(series);
+      x.series.iconic = r.id; x.series.quality = prep;
+      var cr = x.credits[x.credits.length - 1]; if (cr) cr.iconic = r.id;
+      x.iconic[r.id].sagaId = null;
+    } else {
+      fee = Math.round(U.randf(KINDS.broadway.parts.Lead[0], KINDS.broadway.parts.Lead[1]) * (1 + x.rep / 200));
+      var stage = { kind: 'broadway', part: 'Lead', title: title, studio: studio, genre: genre, pay: fee, rep: 8, diff: KINDS.broadway.parts.Lead[2], iconic: r.id, prep: prep };
+      book(stage); x.iconic[r.id].sagaId = null;
+    }
+    if (r.medium !== 'film') E.log('🎭 I\'m playing ' + r.name + ' in ' + (r.medium === 'tv' ? 'a new series' : 'a Broadway production') + '. The role is mine.', 'good');
+  }
+  function iconicInterview(d) {
+    var x = st(), s = S(), r = iconicRole(d && d.id);
+    if (!r || !d || d.y !== s.year) return null;
+    var state = iconicState(x, r, d.y), rival = d.rival || inventedActor(r, d.y);
+    if (state.holder === 'me') return null;
+    if (x.retired || s.prison || !iconicEligible(x, r, d.y)) {
+      state.holder = rival; state.since = d.y; state.sagaId = null;
+      iconicHeadline(x, r, rival, d.y);
+      return null;
+    }
+    var modern = d.y >= 2010, form = modern ? 'a self-tape' : 'a screen test';
+    return { icon: r.icon, title: 'Casting call: ' + r.name, text: 'The studio is casting ' + r.name + '. ' + rival + ' is in the running, and I\'ve got ' + form + ' to make my case.', choices: [
+      { label: 'Go for it', run: function () {
+        ui().choose('🎥 The audition', modern ? 'The casting director wants a self-tape. I\'ve got one shot to make it count.' : 'It\'s a screen test. The camera is rolling, and the room is quiet.', [
+          { label: modern ? 'Record the self-tape' : 'Step onto the soundstage', fn: function () {
+            ui().choose(r.icon + ' Make the role mine', 'How do I play ' + r.name + '?', [
+              { label: 'Play it classic', fn: function () { iconicAudition(x, r, d, rival, 0.03); } },
+              { label: 'Bring a darker take', fn: function () { iconicAudition(x, r, d, rival, r.craft === 'dra' ? 0.06 : -0.01); } },
+              { label: 'Nail the look', fn: function () { iconicAudition(x, r, d, rival, U.clamp((me().looks - 60) / 500, -0.05, 0.05)); } }
+            ]);
+          } }
+        ]);
+        return 'I went in for ' + r.name + '. Now I wait.';
+      } },
+      { label: 'Pass', run: function () { iconicResult(x, r, d.y, rival, false); return 'I passed. ' + rival + ' can have the part.'; } }
+    ] };
+  }
+  function iconicAudition(x, r, d, rival, style) {
+    var c = { kind: 'blockbuster', part: 'Lead', genre: iconicGenre(r), diff: KINDS.blockbuster.parts.Lead[2] + 8 };
+    var p = U.clamp(odds(x, c) + (ca(x, r.craft) - x.skill) / 100 + style, 0.05, 0.7);
+    iconicResult(x, r, d.y, rival, U.chance(p));
+  }
+  function iconicYear(x) {
+    var s = S(), y = s.year;
+    if (!x || x.retired || s.prison || x.iconicIncomeYear === y) return;
+    x.iconicIncomeYear = y;
+    ICONIC.forEach(function (r) {
+      var state = x.iconic && x.iconic[r.id];
+      if (!state || state.holder !== 'me') return;
+      var royalty = Math.min(E.$(1500000), Math.round(E.$(U.rand(100, 1000) * 1000) * Math.max(0, s.fame) / 100));
+      if (royalty > 0) { E.addMoney(royalty); E.log('💰 Merch from ' + r.name + ' brought in ' + E.fmt(royalty) + '.', 'money'); }
+      if (y >= 1970 && U.chance(0.15)) E.queue('ac_comiccon', { id: r.id, year: y });
+      if (y >= 1970 && U.chance(0.1)) E.queue('ac_cameo', { id: r.id, year: y, fee: U.rand(200, 800) * 1000 });
+    });
   }
 
   // ------------------------------------------------------------ the year
@@ -647,6 +848,7 @@ TL.acting = (function () {
     if (sg) credit.saga = sg.id;
     if (r.costar) credit.costar = r.costar;
     if (r.streaming) credit.streaming = 1;
+    if (r.iconic) credit.iconic = r.iconic;
     if (r.directed) { credit.directed = 1; x.dirSkill = U.clamp((x.dirSkill || 40) + U.rand(3, 7) + (review >= 75 ? 2 : 0), 0, 99); }
     if (r.kind !== 'commercial') shiftCraft(x, GENRE_CRAFT[r.genre], 0.4);
     if (tc && GENRE_CRAFT[r.genre] && GENRE_CRAFT[r.genre] !== tc && review >= 80 && /Lead/.test(r.part)) E.log('🎭 "' + r.title + '" proved I\'m more than ' + E.an(typeName(tc).toLowerCase()) + '. Critics are calling it a revelation.', 'good');
@@ -709,21 +911,30 @@ TL.acting = (function () {
     x.rep = U.clamp(x.rep + (dr + 0.5 > 0 ? (dr + 0.5) * rise(x) : dr + 0.5), 0, 100);
     if (review >= 85 && cls !== 'bad') cls = 'good';
     E.log(msg, cls);
+    if (review >= 75 && (r.kind === 'indie' || r.kind === 'studio') && U.chance(0.35)) {
+      var festivals = [];
+      if (s.year >= 1932) festivals.push('Venice');
+      if (s.year >= 1946) festivals.push('Cannes');
+      if (s.year >= 1976) festivals.push('Toronto');
+      if (r.kind === 'indie' && s.year >= 1985) festivals.push('Sundance');
+      if (festivals.length) { var festival = U.pick(festivals), ovation = U.rand(2, 12); E.fame(1); E.log('🎥 "' + r.title + '" premiered at ' + festival + '. The audience gave it a ' + ovation + '-minute standing ovation.', 'good'); }
+    }
     if (after0) E.log(after0, 'money');
     if (after) after();
     E.fame(Math.max(0, r.rep * review / 120 * (lead ? 1.4 : 1) - 1));
     x.credits.push(credit);
+    if (r.iconic && r.kind === 'broadway') dropIconic(x, r.iconic, 'ended');
     if (TL.stardom) TL.stardom.bump('loyal', credit.review >= 80 ? 5 : 2);
     if (credit.review > x.best) x.best = credit.review;
     return { credit: credit, review: review, lead: lead };
   }
   function nominate(best, x) {
-    if (!best || best.review < (best.credit && best.credit.awards ? 80 : 85) || x.nomYear === S().year) return;
+    if (!best || best.review < (best.credit && (best.credit.awards || best.credit.campaign) ? 80 : 85) || x.nomYear === S().year) return;
     var c = best.credit, k = KINDS[c.kind], f = me().gender === 'F', lead = /Lead/.test(c.part);
     if (!(k.film && c.kind !== 'student') && !k.series && !k.stage) return;
     if (c.kind === 'commercial' || c.part === 'Guest star' && U.chance(0.7)) return;
     var edge = TL.spotlight ? TL.spotlight.awardEdge() : 0;
-    var p = (best.review - 82) / 40 + x.rep / 500 + (lead ? 0.04 : 0) + (c.awards ? 0.12 : 0) + edge;
+    var p = (best.review - 82) / 40 + x.rep / 500 + (lead ? 0.04 : 0) + (c.awards ? 0.12 : 0) + (c.campaign || 0) + edge;
     if (!U.chance(U.clamp(p, 0, 0.75))) return;
     var aw = k.film ? 'Academy Award' : k.series ? 'Emmy Award' : 'Tony Award';
     if (k.film && U.chance(0.35)) aw = 'Golden Globe';
@@ -732,15 +943,41 @@ TL.acting = (function () {
       : 'Best ' + (f ? 'Actress' : 'Actor') + ' in a Play for "' + c.title + '"';
     c.nom = aw; x.noms++; x.nomYear = S().year;
     var win = 0.18 + (best.review - 84) / 45 + x.rep / 600 - x.wins * 0.05 + edge;
-    // Film awards are won in campaigns as much as performances.
-    if (k.film && S().year >= 1940) E.queue('ac_campaign', { award: aw, cat: cat, win: win, year: S().year });
-    else E.queue('award', { award: aw, cat: cat, win: win });
+    if (aw === 'Academy Award') precursorResults(win, cat);
+    E.queue('award', { award: aw, cat: cat, win: win });
+  }
+  function precursorResults(win, cat) {
+    var y = S().year, awards = [
+      ['Golden Globe', 'Golden Globes', 1944],
+      ['BAFTA', 'BAFTA', 1949],
+      ['SAG Award', 'SAG Awards', 1995],
+      ['Critics Choice Award', 'Critics Choice', 1996]
+    ];
+    awards.forEach(function (a) {
+      if (y < a[2]) return;
+      if (U.chance(U.clamp(win, 0, 0.85))) {
+        (S().awards = S().awards || []).push({ award: a[0], cat: cat, year: y, precursor: true });
+        E.log('🏆 I won ' + a[1] + ' before the Oscars. The campaign is working.', 'good');
+      } else E.log('🎗️ I missed ' + a[1] + ' this time, but I\'m still in the Oscar race.', '');
+    });
+  }
+  function honors(x) {
+    var s = S();
+    if (!x.walk && s.year >= 1960 && x.rep >= 74 && x.credits.length >= 10) { x.walk = s.year; E.log('⭐ I got a star on the Hollywood Walk of Fame!', 'good'); E.fame(5); E.achieve('walk_of_fame'); }
+    if (!x.handprints && s.year >= 1927 && x.rep >= 85) { x.handprints = s.year; E.log('✋ I left my handprints at ' + (s.year < 2013 ? 'Grauman\'s' : 'TCL') + ' Chinese Theatre.', 'good'); E.achieve('handprints'); }
   }
   function year() {
     var s = S(), x = st(), j = s.job;
-    var results = [];
-    x.slate.forEach(function (r) { if (r.kind !== 'student' || U.chance(0.5)) results.push(release(r, x)); else x.credits.push({ year: s.year, title: r.title, kind: r.kind, part: r.part, studio: r.studio }); });
-    x.slate = [];
+    iconicTick(x); iconicYear(x);
+    var results = [], deferred = [], screened = false;
+    x.slate.slice().forEach(function (r) {
+      if (!screened && (r.kind === 'studio' || r.kind === 'blockbuster') && !r.screened && !r.screeningYear && U.chance(0.2)) {
+        screened = true; r.screeningYear = s.year; deferred.push(r);
+        E.queue('ac_testscreen', { title: r.title, year: s.year, score: U.rand(25, 59) });
+      } else if (r.kind !== 'student' || U.chance(0.5)) results.push(release(r, x));
+      else x.credits.push({ year: s.year, title: r.title, kind: r.kind, part: r.part, studio: r.studio });
+    });
+    x.slate = deferred;
     // A season of my TV show airs; the network decides whether to renew it.
     if (x.series) {
       var sr = x.series; sr.seasons++;
@@ -758,6 +995,7 @@ TL.acting = (function () {
       results.push({ credit: { year: s.year, title: sr.title, kind: 'series', part: sr.part, review: q }, review: q, lead: /lead/.test(sr.part) });
       if (U.chance(q >= 75 ? 0.08 : q >= 55 ? 0.25 : 0.6) || sr.seasons >= 9) {
         E.log('📺 ' + sr.network + (sr.seasons >= 9 ? ' wrapped "' + sr.title + '" after ' + sr.seasons + ' seasons. What a run.' : ' canceled "' + sr.title + '" after ' + U.plural(sr.seasons, 'season') + '.'), sr.seasons >= 5 ? '' : 'bad');
+        if (sr.iconic) dropIconic(x, sr.iconic, 'ended');
         x.series = null;
       }
     }
@@ -769,7 +1007,11 @@ TL.acting = (function () {
     if (!results.length && !x.series && !x.retired) x.rep = Math.max(0, x.rep - U.rand(1, 3) * decay);
     if (me().age >= 60) x.rep = Math.max(0, x.rep - 1);
     var best = results.filter(function (r) { return r.credit.kind !== 'commercial'; }).sort(function (a, b) { return b.review - a.review; })[0];
-    nominate(best, x);
+    var campaignFilm = results.filter(function (r) { return r.review >= 80 && KINDS[r.credit.kind] && KINDS[r.credit.kind].film; }).sort(function (a, b) { return b.review - a.review; })[0];
+    if (campaignFilm && s.year >= 1940 && x.nomYear !== s.year) {
+      x.pendingNomination = { year: s.year, title: campaignFilm.credit.title, review: campaignFilm.review };
+      E.queue('ac_campaign', { title: campaignFilm.credit.title, year: s.year });
+    } else nominate(best, x);
     // Awards I've won this life.
     var aw = (s.awards || []).map(function (a) { return a.award; });
     if (aw.indexOf('Academy Award') >= 0) E.achieve('oscar');
@@ -783,8 +1025,7 @@ TL.acting = (function () {
       else if (x.rep >= 50 && U.chance(0.06)) s.pending.push({ id: 'ac_scandal', data: {} });
     }
     sagaTick(x);
-    // The 2023 actors' strike shut Hollywood down for months.
-    if (s.year === 2023 && !x.retired && (results.length || x.series)) { x.earn = Math.round(x.earn * 0.6); E.log('🪧 The SAG-AFTRA strike shut down film and TV for months. I walked the picket line.', 'bad'); E.karma(1); }
+    if ([1960, 1980, 2023].indexOf(s.year) >= 0 && !x.retired && (j && j.acting || results.length || x.series) && !s.pending.some(function (q) { return q.id === 'ac_strike' && q.data && q.data.year === s.year; })) E.queue('ac_strike', { year: s.year });
     // Hollywood's studio system: a seven-year contract means a steady check and the studio picks my roles.
     if (x.contract) {
       if (s.year > x.contract.until || x.retired) { E.log('📜 My contract with ' + x.contract.studio + ' ended. I\'m a free agent now.', ''); x.contract = null; }
@@ -797,7 +1038,7 @@ TL.acting = (function () {
     if (j && j.acting) { j.salary = earned; j.title = title(); j.perf = U.clamp(Math.round(x.rep), 0, 100); }
     if (x.rep >= 74) E.achieve('famous');
     // Lifetime honors.
-    if (!x.walk && x.rep >= 70 && x.credits.length >= 25) { x.walk = s.year; E.log('⭐ I got a star on the Hollywood Walk of Fame!', 'good'); E.fame(5); E.achieve('walk_of_fame'); }
+    honors(x);
     if (!x.honorary && me().age >= 60 && x.credits.length >= 30 && x.best >= 85 && (x.wins >= 1 || x.noms >= 3) && U.chance(0.15)) {
       x.honorary = s.year; (s.awards = s.awards || []).push({ award: 'Honorary Academy Award', cat: 'lifetime achievement', year: s.year }); E.log('🏆 The Academy gave me an Honorary Oscar for my lifetime of work.', 'good'); E.fame(8);
     }
@@ -809,7 +1050,7 @@ TL.acting = (function () {
     if (!s || s.dead || !s.acting || hasJob()) return;
     if (TL.stardom && TL.stardom.onHiatus()) return;
     var x = st();
-    if (!x.slate.length && !x.series) { sagaTick(x); if (x.rep > 0 && U.chance(0.5)) x.rep = Math.max(0, x.rep - 1); return; }
+    if (!x.slate.length && !x.series) { iconicTick(x); iconicYear(x); sagaTick(x); honors(x); if (x.rep > 0 && U.chance(0.5)) x.rep = Math.max(0, x.rep - 1); return; }
     var earned = year();
     if (earned) { E.addMoney(Math.round(earned * 0.75)); E.log('🎬 Acting income: ' + E.fmt(Math.round(earned * 0.75)), 'money'); }
   }
@@ -851,14 +1092,56 @@ TL.acting = (function () {
       { label: 'Get back to work', run: function () { E.stat('health', -6); r.set = 1; return 'I finished the scene with a bandage under my costume.'; } },
       { label: 'Take a week off', run: function () { E.stat('health', 2); return 'I took a week to recover. Production waited.'; } }] };
   } });
+  def('ac_iconic', { build: iconicInterview });
+  def('ac_comiccon', { build: function (d) {
+    var x = S().acting, r = x && d && iconicRole(d.id), state = x && x.iconic && x.iconic[d.id];
+    if (!r || !state || state.holder !== 'me' || d.year !== S().year || S().year < 1970) return null;
+    return { icon: '🎟️', title: 'San Diego Comic-Con', text: 'The hall is packed, and fans want a glimpse of ' + r.name + '. What do I do?', choices: [
+      { label: 'Tease the next film', run: function () { E.fame(2); return good('I dropped one careful hint. The crowd went wild.'); } },
+      { label: 'Cosplay as myself on the floor', run: function () { if (TL.spotlight) TL.spotlight.image(3); E.stat('happy', 4); return good('I showed up in costume and took photos with fans all afternoon.'); } },
+      { label: 'Leak a spoiler', run: function () { E.fame(3); if (TL.spotlight) TL.spotlight.image(-5); return bad('I let a major spoiler slip. The clip spread before I could stop it.'); } }
+    ] };
+  } });
+  def('ac_cameo', { build: function (d) {
+    var x = S().acting, r = x && d && iconicRole(d.id), state = x && x.iconic && x.iconic[d.id];
+    if (!r || !state || state.holder !== 'me' || d.year !== S().year) return null;
+    var fee = E.$(d.fee || U.rand(200, 800) * 1000);
+    return { icon: '🎬', title: 'Superhero cameo', text: 'Another hero\'s film wants me in a quick cameo as ' + r.name + '. The fee is ' + E.fmt(fee) + '.', choices: [
+      { label: 'Take the cameo', run: function () { pay(d.fee || 200000); E.fame(2); return good('I made a quick cameo as ' + r.name + ' and took home ' + E.fmt(fee) + '.'); } },
+      { label: 'Pass this time', run: function () { return 'I passed. ' + r.name + '\'s got enough on the calendar.'; } }
+    ] };
+  } });
+  def('ac_testscreen', { build: function (d) {
+    var x = S().acting, r = x && d && x.slate.filter(function (q) { return q.title === d.title && q.screeningYear === d.year; })[0];
+    if (!r || d.year !== S().year) return null;
+    return { icon: '🎞️', title: 'Test screening', text: 'The audience didn\'t like the first cut of "' + r.title + '". The studio wants to reshoot it before release.', choices: [
+      { label: 'Agree to reshoots', run: function () { r.prep = (r.prep || 0) + U.rand(2, 6); r.screened = true; r.screeningYear = null; E.stat('happy', -3); return 'We reshot the rough scenes. It cost me three weeks, but the new cut plays better.'; } },
+      { label: 'Refuse', run: function () { r.prep = (r.prep || 0) + (U.chance(0.5) ? -3 : 3); r.screened = true; r.screeningYear = null; return 'I refused to go back. The studio will release the cut we have.'; } }
+    ] };
+  } });
+  def('ac_strike', { build: function (d) {
+    var x = S().acting;
+    if (!x || !d || d.year !== S().year || [1960, 1980, 2023].indexOf(d.year) < 0 || x.retired) return null;
+    return { icon: '🪧', title: 'Actors on strike', text: 'Actors are walking out over pay and working conditions. Where do I stand?', choices: [
+      { label: 'Join the picket line', run: function () { x.strikeYear = d.year; x.calls = { year: d.year, list: [] }; E.karma(3); if (TL.spotlight) TL.spotlight.image(3); return good('I joined the picket line. No auditions for me this year.'); } },
+      { label: 'Work anyway', run: function () { E.karma(-5); if (TL.spotlight) TL.spotlight.image(-10); return bad('I crossed the picket line. The union and the public noticed.'); } }
+    ] };
+  } });
   def('ac_campaign', { build: function (d) {
-    if (!d || !d.award || d.year !== S().year) return null;
-    var big0 = E.$(Math.round(150000 + st().rep * 4000)), small = Math.round(big0 / 4);
-    var fin = function (w, txt) { E.queue('award', { award: d.award, cat: d.cat, win: U.clamp(w, 0.03, 0.9) }); return txt; };
-    return { icon: '🗳️', title: 'Awards season', text: 'I\'m in the race for the ' + d.award + ' (' + d.cat + '). The studio asks how hard I want to campaign.', choices: [
-      { label: 'Full campaign: ads, screenings, every dinner (' + E.fmt(big0) + ')', run: function () { E.addMoney(-big0); E.stat('happy', -3); return fin(d.win + 0.12, 'I shook every voter\'s hand in Los Angeles. The ads ran for weeks.'); } },
-      { label: 'A modest campaign (' + E.fmt(small) + ')', run: function () { E.addMoney(-small); return fin(d.win + 0.05, 'I did a few Q&As and screenings.'); } },
-      { label: 'Let the work speak for itself', run: function () { E.karma(1); return fin(d.win, 'No campaign. If they vote for me, it\'s for the performance.'); } }] };
+    var x = S().acting, pending = x && x.pendingNomination;
+    if (!d || !pending || d.year !== S().year || pending.year !== d.year || pending.title !== d.title) return null;
+    var c = x.credits.filter(function (q) { return q.title === d.title && q.year === d.year; }).pop();
+    if (!c) return null;
+    var cost = E.$(U.rand(100, 300) * 1000);
+    function finish(campaign) {
+      if (campaign) c.campaign = 0.08;
+      x.pendingNomination = null;
+      nominate({ credit: c, review: pending.review, lead: /Lead/.test(c.part) }, x);
+    }
+    return { icon: '🗳️', title: 'For Your Consideration', text: '"' + c.title + '" has a review of ' + pending.review + '%. I could campaign for awards voters before nominations.', choices: [
+      { label: 'Run a campaign (' + E.fmt(cost) + ')', run: function () { E.addMoney(-cost); E.stat('happy', -2); finish(true); return 'I paid for screenings and For Your Consideration ads. The film is in the conversation.'; } },
+      { label: 'Let the work speak', run: function () { finish(false); return 'I let the performance speak for itself.'; } }
+    ] };
   } });
   def('ac_passion', { build: function () {
     var x = st(), dir = U.pick(['an acclaimed auteur', 'a festival-darling director', 'a legendary filmmaker']);
@@ -893,11 +1176,13 @@ TL.acting = (function () {
         if (bound) { shootSequel(x, g, fee, d.legacy, t); x.rep = Math.max(0, x.rep - 1); return bad('My contract says I\'m doing it anyway. The studio leaked that I was "difficult".'); }
         if (d.legacy) { g.status = 'ended'; return bad('The studio said no and wrote my character out of the script.'); }
         g.status = 'recast'; g.due = S().year + 1;
+        if (g.iconicId) dropIconic(x, g.iconicId, 'recast');
         return bad('The studio said no and recast ' + g.role + '. Someone else is wearing my costume now.');
       } },
       { label: bound ? 'Break my contract' : d.legacy ? 'Pass' : 'Walk away from the franchise', run: function () {
         if (d.legacy) return 'I passed. Some characters should stay retired.';
         g.status = 'recast'; g.due = S().year + 1;
+        if (g.iconicId) dropIconic(x, g.iconicId, 'recast');
         if (bound) { var hit = E.$(Math.round(fee * 0.5)); E.addMoney(-hit); x.rep = Math.max(0, x.rep - 3); g.contract = 0; return bad('I walked out on my contract. The studio sued, and I settled for ' + E.fmt(hit) + '.'); }
         x.skill = Math.min(100, x.skill + 0.5);
         return 'I hung up ' + g.role + '\'s costume for good. Time for something new.';
@@ -925,7 +1210,7 @@ TL.acting = (function () {
   function onAward(name) { var x = S().acting; if (x && /Academy|Emmy|Golden Globe|Tony/.test(name)) { x.wins++; x.rep = Math.min(100, x.rep + 6); var c = x.credits.filter(function (r) { return r.nom; }).pop(); if (c) c.award = name; } }
   return {
     menu: menu, year: year, yearly: yearly, summary: summary, aboutRow: aboutRow, title: title,
-    onAward: onAward, st: st, KINDS: KINDS, COSTARS: COSTARS, TALK: TALK, payTo: pay,
+    onAward: onAward, st: st, KINDS: KINDS, COSTARS: COSTARS, TALK: TALK, ICONIC: ICONIC, payTo: pay,
     comedy: function () { var x = st(); return x ? ca(x, 'com') : 50; },
     addProject: function (c) { var x = st(); if (!x || !c) return false; x.slate.push(c); if (c.pay) pay(c.pay); return true; }
   };
