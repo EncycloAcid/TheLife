@@ -781,7 +781,7 @@ TL.acting = (function () {
       return null;
     }
     var modern = d.y >= 2010, form = modern ? 'a self-tape' : 'a screen test';
-    return { icon: r.icon, title: 'Casting call: ' + r.name, text: 'The studio is opening ' + r.name + ' for recasting. ' + rival + ' is in the running, and I\'ve got ' + form + ' to make my case.', choices: [
+    return { icon: r.icon, title: 'Casting call: ' + r.name, text: 'The studio is casting ' + r.name + '. ' + rival + ' is in the running, and I\'ve got ' + form + ' to make my case.', choices: [
       { label: 'Go for it', run: function () {
         ui().choose('🎥 The audition', modern ? 'The casting director wants a self-tape. I\'ve got one shot to make it count.' : 'It\'s a screen test. The camera is rolling, and the room is quiet.', [
           { label: modern ? 'Record the self-tape' : 'Step onto the soundstage', fn: function () {
