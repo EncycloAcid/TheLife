@@ -629,7 +629,7 @@ TL.actions = (function () {
       celebrityBreakup(p, 5, 'our divorce is the headline everyone is talking about.');
       if (!p.celebPrenup && !p.prenup) {
         var share = Math.min(Math.round((p.money || 0) * 0.2), E.$(5e6));
-        if (share > 0) { E.addMoney(share); msg += ' I also received ' + E.fmt(share) + ' from ' + p.first + '\'s side.'; }
+        if (share > 0) { p.money = Math.max(0, (p.money || 0) - share); E.addMoney(share); msg += ' I also received ' + E.fmt(share) + ' from ' + p.first + '\'s side.'; }
       }
     }
     p.role = 'ex'; p.rel = Math.min(p.rel, 25);
