@@ -879,6 +879,7 @@ TL.ui = (function () {
     addBtn(box, '＋ New Life', heirs.length || E.tmAges().length ? '' : 'primary', createScreen);
     addBtn(box, '📜 Read my life story', '', function () { show('game'); refresh(); });
     if (TL.nano && TL.nano.on()) addBtn(box, '✨ AI life story', '', aiLifeStory);
+    if (s.diary && s.diary.length) addBtn(box, '📔 Read my diary', '', TL.actions.readDiary);
     addBtn(box, '🏠 Main Menu', 'ghost', home);
     show('death');
   }
