@@ -157,7 +157,7 @@ TL.actions = (function () {
   function personItems(p) {
     return (function () {
       var items = [];
-      if (p.celeb && ['partner', 'spouse'].indexOf(p.role) >= 0) {
+      if (p.celeb && ['partner', 'fiance', 'spouse'].indexOf(p.role) >= 0) {
         var couple = TL.celebs && TL.celebs.ensureCouple ? TL.celebs.ensureCouple(p) : p.celeb.couple;
         var celebFame = U.clamp(Math.round(p.celeb.fame || 20), 20, 100);
         var press = celebFame >= 80 ? 'Adored' : celebFame >= 55 ? 'Buzzworthy' : 'Fading';
@@ -209,7 +209,7 @@ TL.actions = (function () {
 
       if (['partner', 'fiance', 'spouse'].indexOf(r) >= 0) {
         items.push({ section: 'Romance' });
-        if (p.celeb && ['partner', 'spouse'].indexOf(r) >= 0) {
+        if (p.celeb && ['partner', 'fiance', 'spouse'].indexOf(r) >= 0) {
           var shootKey = 'celebshoot' + p.id;
           items.push({ icon: '📸', label: 'Couple photoshoot / brand deal', sub: used(shootKey) ? 'Done this year' : 'A payday for the power couple', disabled: !!used(shootKey), onClick: function () {
             if (used(shootKey)) return done(nope('We already did a couple deal this year.'));
@@ -554,6 +554,10 @@ TL.actions = (function () {
     opts.push({ label: '🏠 Adoption agency', fn: adopt });
     ui().choose('Fertility options', 'How do we want to grow our family with ' + p.first + '?', opts);
   }
+  function engage(p, note) {
+    p.role = 'fiance'; E.stat('happy', 15);
+    done(good(p.first + ' said YES! We\'re engaged! 💍' + (note ? ' ' + note : '')));
+  }
   function propose(p) {
     var rings = S().assets.filter(function (a) { return a.kind === 'jewelry' && a.ring; });
     var ringBonus = rings.length ? (rings[0].price > E.$(20000) ? 0.25 : 0.1) : -0.15;
@@ -561,12 +565,13 @@ TL.actions = (function () {
       if (rings.length) S().assets = S().assets.filter(function (a) { return a !== rings[0]; });
       if (p.celeb) {
         ui().choose('Their team demands a prenup', p.first + '\'s team wants a prenuptial agreement before we marry.', [
-          { label: 'Sign their prenup', fn: function () { p.celebPrenup = true; marry(p, 0, 0); } },
+          { label: 'Sign their prenup', fn: function () { p.celebPrenup = true; engage(p, 'I signed their prenup.'); } },
           { label: 'Refuse', fn: function () {
+            p.celebPrenup = false;
             if (U.chance(0.5)) {
               E.rel(p, -20); p.role = 'ex'; S().counts.exes++; celebrityBreakup(p, 3, 'The prenup dispute became a breakup headline.');
               done(bad(p.first + ' called it off after I refused the prenup. 💔'));
-            } else { p.celebPrenup = false; marry(p, 0, 0); }
+            } else engage(p, 'They agreed to marry without a prenup.');
           } }
         ]);
         return;
@@ -597,7 +602,7 @@ TL.actions = (function () {
     p.role = 'spouse'; p.wed = S().year; E.rel(p, 15 + tier * 5); E.stat('happy', 15 + tier * 3);
     E.achieve('married');
     if (p.celeb) {
-      var rights = E.$(U.rand(5, 20) * 1e5);
+      var rights = p.celeb.fame >= 60 ? E.$(U.rand(5, 20) * 1e5) : E.$(U.rand(1, 3) * 1e5);
       E.addMoney(rights); E.fame(6);
       E.log('📰 ' + p.first + ' and I had the wedding of the year. Magazine photo rights brought in ' + E.fmt(rights) + '.', 'good');
     }
@@ -622,7 +627,7 @@ TL.actions = (function () {
     if (p.celeb) {
       celebrityBreakup(p, 5, 'our divorce is the headline everyone is talking about.');
       if (!p.celebPrenup && !p.prenup) {
-        var share = Math.round((p.money || 0) * 0.2);
+        var share = Math.min(Math.round((p.money || 0) * 0.2), E.$(5e6));
         if (share > 0) { E.addMoney(share); msg += ' I also received ' + E.fmt(share) + ' from ' + p.first + '\'s side.'; }
       }
     }

@@ -649,7 +649,7 @@ TL.music = (function () {
   function aboutRow() { var x = S().music; if (!x || !x.released) return null; return ['🎵 Music', '"' + x.name + '" · ' + title() + ' · ' + big(x.fans) + ' fans' + (x.wins ? ' · ' + U.plural(x.wins, 'Grammy') : '')]; }
   return {
     menu: menu, year: year, yearly: yearly, title: title, summary: summary, aboutRow: aboutRow,
-    onAward: onAward, st: st, migrate: migrate, addFans: addFanCount, pay: pay, reRecord: reRecord,
+    onAward: onAward, st: st, migrate: migrate, addFans: addFanCount, pay: pay, reRecord: reRecord, formatCount: big,
     perf: function () { var x = st(); return x ? ca(x, 'sta') : 50; }
   };
 })();

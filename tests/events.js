@@ -26,7 +26,7 @@ function setupStardom(id,mode){
 }
 function setupCelebs(id,mode){
   if(['celeb_collab','celeb_scandal','celeb_ex'].indexOf(id)<0)return null;
-  var s=TL.S, kind=id==='celeb_collab'?['pop','movie','tech'][mode]:'pop';
+  var s=TL.S, kind=id==='celeb_collab'?['pop','movie','tech','pop'][mode]:'pop';
   s.country='United States';s.year=2024;s.dead=false;s.prison=false;s.me.age=35;s.fame=60;s.money=E.$(100000000);s.people=[];
   if(kind==='pop'){
     s.music={name:'Test Band',fans:10000,genre:'Pop',retired:null,albums:[],songs:[],streams:0,released:1,skill:50,vault:[],earn:0,label:null,lastActive:s.year};
@@ -35,8 +35,9 @@ function setupCelebs(id,mode){
     s.music=null;s.acting=null;s.job={career:'actor',acting:true,fame:true,level:0,perf:60,years:1,levelYears:1,mult:1,company:'Freelance',salary:0,title:'Actor'};
     TL.acting.st();
   }else{s.music=null;s.acting=null;s.job=null;s.creator=null;}
-  var info={pop:['🎤','Pop Star'],movie:['🎬','Movie Star'],tech:['💻','Tech Billionaire']}[kind];
-  var p=E.addPerson({role:id==='celeb_ex'?'ex':'partner',age:32,job:info[1],money:E.$(50000000),rel:70});
+  var info={pop:['🎤','Pop Star'],movie:['🎬','Movie Star'],tech:['💻','Tech Billionaire']}[kind], role=id==='celeb_ex'?'ex':'partner';
+  if((id==='celeb_collab'&&mode===3)||(id==='celeb_scandal'&&mode===1))role='fiance';
+  var p=E.addPerson({role:role,age:32,job:info[1],money:E.$(50000000),rel:70});
   p.celeb={kind:kind,icon:info[0],fame:75,couple:'Test Pair'};
   if(id==='celeb_ex')p.celeb.exSince=s.year-1;
   return p;
@@ -50,7 +51,7 @@ for(var life=0;life<LIVES;life++){
   var snap=JSON.stringify(s);
   ids.forEach(function(id){
     if(NEEDS_DATA.indexOf(id)>=0)return;
-    for(var mode=0;mode<(id==='celeb_collab'?3:2);mode++){
+    for(var mode=0;mode<(id==='celeb_collab'?4:2);mode++){
       var ch=-1;
       do{ ch++;
         TL.S=JSON.parse(snap);
@@ -73,6 +74,6 @@ var randomBuilt=randomIds.filter(id=>built[id]).length,scriptedBuilt=scriptedIds
 if(stardomBuilt!==stardomIds.length)fails.stardom_fixture=stardomBuilt+'/'+stardomIds.length+' Stardom events built';
 var celebIds=['celeb_collab','celeb_scandal','celeb_ex'],celebBuilt=celebIds.filter(id=>built[id]).length;
 if(celebBuilt!==celebIds.length)fails.celeb_fixture=celebBuilt+'/'+celebIds.length+' celebrity events built';
-['celeb_collab:0','celeb_collab:1','celeb_collab:2','celeb_scandal:0','celeb_ex:0'].forEach(function(k){if(!celebFixtureBuilt[k])fails['celeb_fixture_'+k]='event fixture not built';});
+['celeb_collab:0','celeb_collab:1','celeb_collab:2','celeb_collab:3','celeb_scandal:0','celeb_scandal:1','celeb_ex:0'].forEach(function(k){if(!celebFixtureBuilt[k])fails['celeb_fixture_'+k]='event fixture not built';});
 console.log('events',ids.length+' (random '+randomIds.length+', scripted '+scriptedIds.length+') · built: random '+randomBuilt+'/'+randomIds.length+', scripted '+scriptedBuilt+'/'+scriptedIds.length+', Stardom '+stardomBuilt+'/'+stardomIds.length+', Celeb '+celebBuilt+'/'+celebIds.length,'· choices run:',runs);
 var n=Object.keys(fails).length;console.log(n?'FAILURES '+n:'OK every event and choice ran cleanly');Object.keys(fails).slice(0,40).forEach(k=>console.log(' ',k,'→',fails[k]));process.exit(n?1:0);

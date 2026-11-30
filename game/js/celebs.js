@@ -187,7 +187,7 @@ TL.celebs = (function () {
   // ---- life with a famous partner
   function famous() {
     var p = E.partner && E.partner();
-    return p && p.celeb && p.alive && ['partner', 'spouse'].indexOf(p.role) >= 0 ? p : null;
+    return p && p.celeb && p.alive && ['partner', 'fiance', 'spouse'].indexOf(p.role) >= 0 ? p : null;
   }
   function yearly() {
     if (!available()) return;
@@ -270,11 +270,11 @@ TL.celebs = (function () {
 
   def('celeb_collab', { build: function (d) {
     var p = who(d);
-    if (!p || ['partner', 'spouse'].indexOf(p.role) < 0) return null;
+    if (!p || ['partner', 'fiance', 'spouse'].indexOf(p.role) < 0) return null;
     var kd = kind(p.celeb.kind), industry = myIndustry();
     if (kd && kd.ind === 'music' && industry === 'music') {
       return { icon: '🎵', title: 'Duet single', text: p.first + ' wants to record a duet with me. The label thinks it could be a hit.', choices: [
-        { label: 'Record it together', run: function () { var fans = Math.round(p.celeb.fame * U.rand(2000, 6000)), pay = U.rand(50, 300) * 1000; TL.music.addFans(fans); TL.music.pay(pay); E.rel(p, 5); return good('Our duet blew up. I gained ' + U.money(fans) + ' fans, and the single paid ' + E.fmt(E.$(pay)) + '. 🎤'); } },
+        { label: 'Record it together', run: function () { var fans = Math.round(p.celeb.fame * U.rand(2000, 6000)), pay = U.rand(50, 300) * 1000; TL.music.addFans(fans); TL.music.pay(pay); E.rel(p, 5); return good('Our duet blew up. I gained ' + TL.music.formatCount(fans) + ' fans, and the single paid ' + E.fmt(E.$(pay)) + '. 🎤'); } },
         { label: 'Keep the song private', run: function () { E.rel(p, -3); return bad('We decided not to release it. The studio was disappointed.'); } }
       ] };
     }
@@ -305,7 +305,7 @@ TL.celebs = (function () {
   } });
   def('celeb_scandal', { build: function (d) {
     var p = who(d);
-    if (!p || ['partner', 'spouse'].indexOf(p.role) < 0) return null;
+    if (!p || ['partner', 'fiance', 'spouse'].indexOf(p.role) < 0) return null;
     return { icon: '🗞️', title: 'Celebrity scandal', text: 'A story about ' + p.first + ' is everywhere, and reporters want to know where I stand.', choices: [
       { label: 'Stand by them', run: function () { var shield = TL.stardom && TL.stardom.publicistFame && TL.stardom.publicistFame() ? 1 : 0; E.rel(p, 10); E.fame(-2 + shield); E.stat('happy', -4); return good('I stood by ' + p.first + '. We will get through this together.'); } },
       { label: 'Distance myself publicly', run: function () { E.rel(p, -20); E.karma(-1); E.fame(1); return bad('I publicly distanced myself from ' + p.first + '. The headline made things worse between us.'); } },
