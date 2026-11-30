@@ -182,8 +182,9 @@ TL.stardom = (function () {
     residuals(s);
     if (x.stream && x.stream.until >= s.year && s.acting && !s.acting.retired) {
       s.acting.rep = U.clamp(s.acting.rep + 2, 0, 100);
-      if (TL.acting && TL.acting.payTo) TL.acting.payTo(s.acting.rep * 10000);
-      else E.addMoney(Math.round(money(s.acting.rep * 10000) * 0.75));
+      var fee = x.stream.fee || s.acting.rep * 10000;
+      if (TL.acting && TL.acting.payTo) TL.acting.payTo(fee);
+      else E.addMoney(Math.round(money(fee) * 0.75));
     }
     if (!active()) return;
     x.loyal = U.clamp((x.loyal == null ? 50 : x.loyal) + (50 - (x.loyal == null ? 50 : x.loyal)) * 0.1, 0, 100);
@@ -361,7 +362,7 @@ TL.stardom = (function () {
     var s = S(), x = st(); if (!active() || !s.acting || s.acting.rep < 60 || s.year < 2015 || x.stream && x.stream.until >= s.year) return null;
     var svc = U.pick(['Netflix', 'Amazon', 'Apple']);
     return { icon: '📺', title: 'First-look streaming deal', text: svc + ' offered a three-year first-look deal.', choices: [
-      { label: 'Sign for ' + E.fmt(money(s.acting.rep * 10000)) + '/year', run: function () { x.stream = { svc: svc, until: S().year + 3 }; x.lastStream = S().year; return good('I signed a first-look deal with ' + svc + '. For three years, I’ll get an annual fee and a little more reputation.'); } },
+      { label: 'Sign for ' + E.fmt(money(s.acting.rep * 10000)) + '/year', run: function () { x.stream = { svc: svc, until: S().year + 3, fee: s.acting.rep * 10000 }; x.lastStream = S().year; return good('I signed a first-look deal with ' + svc + '. For three years, I’ll get an annual fee and a little more reputation.'); } },
       { label: 'Pass', run: function () { x.lastStream = S().year; return 'I passed on the deal and kept my options open.'; } }
     ] };
   } });
