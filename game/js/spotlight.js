@@ -343,25 +343,33 @@ TL.spotlight = (function () {
     var band = score >= 70 ? 'high' : score >= 40 ? 'mid' : 'low';
     return { text: U.pick(REACTIONS[type][band]).replace(/\$show/g, show), points: band === 'high' ? 2 : band === 'mid' ? 1 : -1 };
   }
-  function mishap(type, show, next) {
+  function mishap(type, show, next, onPick) {
     var kind = U.pick(['swear', 'wardrobe', 'name', 'fan']), y = S().year, title = 'Live on ' + show;
     var options;
+    function choose(text, before) {
+      ui().choose(title, text, options.map(function (option) {
+        return { label: option.label, fn: function () {
+          if (typeof onPick === 'function') onPick();
+          if (before) before();
+          option.fn();
+        } };
+      }));
+    }
     if (kind === 'swear') {
       if (y < 2000) {
-        var fine = E.$(U.rand(10, 50) * 1000); E.addMoney(-fine);
+        var fine = E.$(U.rand(10, 50) * 1000);
         options = [
           { label: 'Apologize on air', fn: function () { image(2); E.karma(1); next('I apologized before the FCC fine hit tomorrow’s papers.'); } },
           { label: 'Laugh it off', fn: function () { image(-2); E.fame(1); next('I laughed. The FCC still sent the bill.'); } },
           { label: 'Blame the delay', fn: function () { image(-3); next('I blamed the broadcast delay. Nobody bought it.'); } }
         ];
-        ui().choose(title, 'I swore on live TV. The FCC hit me with a ' + E.fmt(fine) + ' fine.', options);
+        choose('I swore on live TV. The FCC hit me with a ' + E.fmt(fine) + ' fine.', function () { E.addMoney(-fine); });
       } else {
-        E.fame(1); addClip('A bleeped moment on ' + show + ' became a meme.');
         options = [
           { label: 'Own it', fn: function () { image(1); next('The bleeped word became a meme. I owned the slip.'); } },
           { label: 'Lean into the meme', fn: function () { E.fame(1); image(-1); next('I leaned into the meme. The clip took off.'); } }
         ];
-        ui().choose(title, 'A word slipped out. They bleeped it, and the clip’s already a meme.', options);
+        choose('A word slipped out. They bleeped it, and the clip’s already a meme.', function () { E.fame(1); addClip('A bleeped moment on ' + show + ' became a meme.'); });
       }
     } else if (kind === 'wardrobe') {
       options = [
@@ -369,21 +377,21 @@ TL.spotlight = (function () {
         { label: 'Take a quick break', fn: function () { image(1); next('The crew reset me, and we carried on.'); } },
         { label: 'Pretend nothing happened', fn: function () { image(-1); next('I tried to ignore it, but the audience noticed.'); } }
       ];
-      ui().choose(title, 'My outfit didn’t survive the studio lights.', options);
+      choose('My outfit didn’t survive the studio lights.');
     } else if (kind === 'name') {
       options = [
         { label: 'Correct them kindly', fn: function () { image(1); next('I corrected the host. They nailed it the second time.'); } },
         { label: 'Turn it into a joke', fn: function () { E.fame(1); next('I joked about my new name. The audience laughed.'); } },
         { label: 'Let it slide', fn: function () { next('I let the mispronunciation go. No big deal.'); } }
       ];
-      ui().choose(title, 'The host botched my name on the intro.', options);
+      choose('The host botched my name on the intro.');
     } else {
       options = [
         { label: 'Greet the fan', fn: function () { E.stat('happy', 2); image(1); next('I said hello. Security got them somewhere safe.'); } },
         { label: 'Let security take over', fn: function () { image(1); next('Security stepped in before anyone got hurt.'); } },
         { label: 'Step offstage', fn: function () { image(-1); E.stat('happy', -1); next('I left the stage. The crew handled it.'); } }
       ];
-      ui().choose(title, 'A fan rushed the stage. Security’s on the way.', options);
+      choose('A fan rushed the stage. Security’s on the way.');
     }
   }
   function interview(type, show, cb, booked) {
@@ -391,8 +399,13 @@ TL.spotlight = (function () {
     if (!QUESTIONS[type] || shows(type).indexOf(show) < 0 || eligibleTypes().indexOf(type) < 0) return done(bad('That show isn’t on in my era.'));
     var action = booked ? 'spot_booked' : 'spot_interview';
     if (used(action)) return done(bad(booked ? 'I’ve already done my booked show this year.' : 'I’ve already done a show this year.'));
-    use(action);
-    var x = state(), topics = topicList(type).slice(0, QUESTIONS[type]), records = [], points = 0, highest = 0, i = 0;
+    var x = state(), topics = topicList(type).slice(0, QUESTIONS[type]), records = [], points = 0, highest = 0, i = 0, committed = false;
+    function commit() {
+      if (committed) return;
+      committed = true;
+      use(action);
+      if (booked && x.booked && x.booked.y === S().year && x.booked.show === show) x.booked = null;
+    }
     function finish(walkedOff, lastReaction) {
       var fameGain = U.clamp(Math.round((points + 4) * 5 / 12), 0, 5);
       var imageGain = U.clamp(points - 2, -6, 6);
@@ -405,7 +418,6 @@ TL.spotlight = (function () {
         if (S().year >= 2008 && S().social && S().social.platform) S().followers = (S().followers || 0) + Math.round(S().fame * U.rand(200, 1000));
         E.fame(2); addClip('My answer on ' + show + ' went viral.');
       }
-      if (x.booked && x.booked.y === S().year && x.booked.show === show) x.booked = null;
       if (points >= 8) E.achieve('talkshow');
       var best = records.filter(function (r) { return r.score >= 70; }).sort(function (a, b) { return b.score - a.score; })[0];
       var summary = points >= 6 ? 'I killed it on ' + show + '.' : points >= 2 ? 'Solid appearance on ' + show + '.' : 'My appearance on ' + show + ' didn\'t go well.';
@@ -425,6 +437,7 @@ TL.spotlight = (function () {
       var options = styles.map(function (style) {
         var answer = answerText(topic, style.id);
         return { label: style.name + ' — ' + answer, fn: function () {
+          commit();
           var score = scoreAnswer(type, style.id), r = reaction(type, score, show);
           points += r.points; highest = Math.max(highest, score);
           records.push({ topic: topic, style: style.id, answer: answer, score: score, reaction: r.text });
@@ -437,6 +450,7 @@ TL.spotlight = (function () {
         } };
       });
       if (question.hostile) options.push({ label: '🚪 Walk off the set', fn: function () {
+        commit();
         image(-5); E.fame(3);
         var text = 'I walked off the set at ' + show + ' rather than answer a hostile question.';
         addClip(text); records.push({ topic: topic, style: 'walkoff', answer: text, score: 0, reaction: 'The interview ended early.' });
@@ -445,7 +459,7 @@ TL.spotlight = (function () {
       ui().choose('📺 ' + show, text, options);
     }
     function start() {
-      if (U.chance(0.12)) mishap(type, show, ask);
+      if (U.chance(0.12)) mishap(type, show, ask, commit);
       else ask('');
     }
     start();
@@ -454,12 +468,16 @@ TL.spotlight = (function () {
     if (!on() || shows('gameshow').indexOf(show) < 0 || eligibleTypes().indexOf('gameshow') < 0) return done(bad('That game show isn’t on in my era.'));
     var action = booked ? 'spot_booked' : 'spot_interview';
     if (used(action)) return done(bad(booked ? 'I’ve already done my booked show this year.' : 'I’ve already done a show this year.'));
-    use(action);
-    var round = 0, wins = 0, played = [];
+    var round = 0, wins = 0, played = [], committed = false;
+    function commit() {
+      if (committed) return;
+      committed = true;
+      use(action);
+      if (booked && state().booked && state().booked.y === S().year && state().booked.show === show) state().booked = null;
+    }
     function finish() {
       var boost = U.clamp(2 + wins + U.rand(0, 1), 2, 6);
       image(boost); E.karma(2);
-      if (state().booked && state().booked.y === S().year && state().booked.show === show) state().booked = null;
       var text = played.join(' ') + ' I finished ' + show + ' with ' + wins + '/3 rounds won. I donated the prize money to charity; image +' + boost + ', karma +2.';
       E.log('🎲 ' + text, 'good'); addClip(text);
       done(good(text));
@@ -476,6 +494,7 @@ TL.spotlight = (function () {
       ]);
     }
     function score(style) {
+      commit();
       var m = S().me, charm = TL.talents && TL.talents.has('charm') ? 10 : 0;
       var stat = style === 'smart' ? m.smarts : style === 'laughs' ? (m.looks + m.smarts) / 2 + charm : (m.smarts + m.looks) / 2;
       var result = stat + U.rand(-35, 35) + (style === 'big' ? 8 : 0), won = result >= 60;
@@ -484,7 +503,7 @@ TL.spotlight = (function () {
       played.push(roundResult);
       next(roundResult);
     }
-    if (U.chance(0.12)) mishap('gameshow', show, next);
+    if (U.chance(0.12)) mishap('gameshow', show, next, commit);
     else next();
   }
   function runShow(type, show, cb, booked) { return type === 'gameshow' ? gameShow(show, cb, booked) : interview(type, show, cb, booked); }
