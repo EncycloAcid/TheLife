@@ -282,7 +282,7 @@ TL.stardom = (function () {
   function buyout(d) {
     var x = st(), b = x && x.brands.filter(function (q) { return !q.sold && q.name === (d && d.name) && q.year === d.year; })[0];
     if (!active() || !b || S().year - b.year < 3 || b.q < 60) return null;
-    var offer = money(Math.round((b.rev || 1e6) * U.randf(4, 9)));
+    var offer = Math.round((b.rev || money(1e6)) * U.randf(4, 9));
     function sell(amount) { E.addMoney(amount); b.sold = S().year; return good('I sold ' + b.name + ' for ' + E.fmt(amount) + '. 🛍️'); }
     return { icon: '🛍️', title: 'Buyout offer', text: 'A company offered ' + E.fmt(offer) + ' for ' + b.name + '.', choices: [
       { label: 'Sell', run: function () { return sell(offer); } },
