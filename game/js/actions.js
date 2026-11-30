@@ -2,6 +2,7 @@
  * functions so they re-render after each action. */
 TL.actions = (function () {
   var U = TL.util, D = TL.data, E = TL.engine;
+  var chatTurns = Object.create(null), diaryInProgress = false;
   function S() { return TL.S; }
   function me() { return TL.S.me; }
   function ui() { return TL.ui; }
@@ -117,6 +118,36 @@ TL.actions = (function () {
   function personMenu(p) {
     ui().menu(p.first + ' ' + p.last, function () { var its = personItems(p); return TL.mind ? TL.mind.wrap(p, its) : its; });
   }
+  function chatWith(p) {
+    ui().prompt('💬 Chat with ' + p.first, 'What would you like to say to ' + p.first + '?', '', function (message) {
+      if (!message) return;
+      var turns = chatTurns[p.id] || [];
+      var previous = turns.map(function (turn) { return me().first + ': ' + turn.user + '\n' + p.first + ': ' + turn.reply; }).join('\n');
+      var era = TL.history && TL.history.eraName ? TL.history.eraName(S().year) : 'modern day';
+      var context = 'Person: ' + p.first + ' is my ' + E.relWord(p) + ', age ' + p.age + ', gender ' + (p.gender === 'M' ? 'male' : 'female') + ', relationship score ' + p.rel + '/100. ' +
+        'Player: ' + me().first + ', age ' + me().age + '. Country: ' + S().country + '. Year: ' + S().year + ' (' + era + ').';
+      var prompt = context + '\n\n' + (previous ? 'Previous chat:\n' + previous + '\n\n' : '') +
+        me().first + ': ' + message + '\nReply naturally as ' + p.first + ', keeping the conversation friendly and grounded in this life.';
+      ui().toast('Generating…');
+      TL.nano.ask(prompt, 144, function (reply) {
+        if (!reply) { ui().toast('Gemini Nano couldn\'t answer right now.'); return; }
+        turns.push({ user: message, reply: reply });
+        if (turns.length > 6) turns.shift();
+        chatTurns[p.id] = turns;
+        var key = 'aichat' + p.id;
+        if (!used(key)) {
+          use(key);
+          E.rel(p, 1);
+          E.save();
+          ui().refresh();
+        }
+        ui().safeChoose('💬 Chat with ' + p.first, reply, [
+          { label: 'Reply', fn: function () { chatWith(p); } },
+          { label: 'Done' }
+        ]);
+      }, 80);
+    }, 240);
+  }
   function personItems(p) {
     return (function () {
       var items = [{ info: true, html: personCard(p) }];
@@ -139,6 +170,7 @@ TL.actions = (function () {
         if (g && !old && S().year >= 1950) items.push({ icon: '🛋️', label: 'See a grief counselor', right: E.fmt(E.$(800)), disabled: used('counsel') > 0, sub: used('counsel') ? 'Done this year' : 'Talk it through with someone', onClick: function () { if (!afford(E.$(800))) return done(noMoney(E.$(800))); E.addMoney(-E.$(800)); use('counsel'); E.easeGrief(p.id, 2); E.stat('happy', 6); done(good('Talking about ' + p.first + ' with a counselor helped more than I expected.')); } });
         return items;
       }
+      if (p.age >= 4 && TL.nano && TL.nano.on()) items.push({ icon: '💬', label: 'Chat with ' + p.first, onClick: function () { chatWith(p); } });
       if (S().prison) {
         items.push({ icon: '📞', label: 'Call from prison', onClick: function () { var f = diminish('call' + p.id); E.rel(p, 6 * f); done('I called ' + p.first + ' from the prison payphone.'); } });
         return items;
@@ -1348,16 +1380,43 @@ TL.actions = (function () {
   // ======================================================================
   // ACTIVITIES
   // ======================================================================
+  function diaryItem() {
+    return { icon: '📔', label: 'Write in my diary', sub: 'A first-person reflection on this year', onClick: writeDiary };
+  }
+  function writeDiary() {
+    if (diaryInProgress || used('diary')) return;
+    diaryInProgress = true;
+    var logs = S().log || [], latest = logs[logs.length - 1] || { entries: [] };
+    var logText = (latest.entries || []).map(function (entry) { return entry.t; }).join('\n').slice(0, 2500);
+    var prompt = 'Write a first-person diary entry of about 90 words, as ' + me().first + ' at age ' + me().age + ' in ' + S().country + ' during ' + S().year + '. ' +
+      'Reflect only on this year\'s events and feelings; do not invent major life events.\n\nThis year\'s life log:\n' + logText;
+    ui().toast('Generating…');
+    TL.nano.ask(prompt, 160, function (entry) {
+      diaryInProgress = false;
+      if (!entry) { ui().toast('Gemini Nano couldn\'t answer right now.'); return; }
+      if (used('diary')) return;
+      use('diary');
+      E.log('📔 I wrote in my diary.');
+      E.save();
+      ui().refresh();
+      ui().safeAlert('📔 My diary', entry);
+    }, 90);
+  }
   function activitiesMenu() {
     if (TL.ancient && TL.ancient.on()) return TL.ancient.activitiesMenu();
     if (S().prison) return prisonMenu();
     ui().menu('Activities', function () {
       var m = me(), a = m.age, items = [];
-      if (a < 3) return [{ info: true, html: '<p>I\'m just a baby. 👶 Maybe cry for attention?</p>' }, { icon: '😭', label: 'Cry', onClick: function () { E.people(['mother', 'father']).forEach(function (p) { E.rel(p, -1); }); done('I cried until someone picked me up.'); } }, { icon: '🧸', label: 'Play with toys', onClick: function () { E.stat('happy', 3 * diminish('toys')); done('I played with my toys.'); } }];
+      if (a < 3) {
+        items = [{ info: true, html: '<p>I\'m just a baby. 👶 Maybe cry for attention?</p>' }, { icon: '😭', label: 'Cry', onClick: function () { E.people(['mother', 'father']).forEach(function (p) { E.rel(p, -1); }); done('I cried until someone picked me up.'); } }, { icon: '🧸', label: 'Play with toys', onClick: function () { E.stat('happy', 3 * diminish('toys')); done('I played with my toys.'); } }];
+        if (!used('diary') && !diaryInProgress && TL.nano && TL.nano.on()) items.push(diaryItem());
+        return items;
+      }
       items.push({ section: 'Mind & Body' });
       items.push({ icon: '🏋️', label: 'Gym', disabled: a < 12, sub: a < 12 ? 'Age 12+' : '', onClick: function () { var f = ease('gym'); m.athl = U.clamp(m.athl + Math.round(U.rand(3, 6) * f), 0, 100); E.stat('health', 4 * f); E.stat('looks', 2 * f); if (U.chance(0.04)) { E.addCondition('Broken Arm'); return done(bad('I dropped a dumbbell and broke my arm!')); } done('I worked out at the gym. 💪'); } });
       items.push({ icon: '📚', label: 'Library', onClick: function () { var f = ease('lib'); E.stat('smarts', U.rand(2, 5) * f); done('I read ' + U.pick(['a mystery novel', 'a history book', 'a science book', 'a biography', 'a book of poetry', 'a self-help book', 'a comic book']) + ' at the library.'); } });
       items.push({ icon: '🧘', label: 'Meditate', disabled: a < 8, onClick: function () { var f = ease('med'); E.stat('happy', U.rand(5, 10) * f); E.stat('health', 1.5 * f); done('I meditated and feel at peace. 🧘'); } });
+      if (!used('diary') && !diaryInProgress && TL.nano && TL.nano.on()) items.push(diaryItem());
       items.push({ icon: '🚶', label: 'Go for a walk', onClick: function () { var f = ease('walk'); E.stat('health', 3 * f); E.stat('happy', 4 * f); if (U.chance(0.05)) { var amt = E.$(U.rand(5, 50)); E.addMoney(amt); return done(good('I went for a walk and found ' + E.fmt(amt) + ' on the ground!')); } done('I went for a walk around ' + U.pick(['the park', 'the neighborhood', 'the lake', 'downtown']) + '.'); } });
       if (a >= 6) items.push({ icon: '🥋', label: 'Martial arts', right: E.fmt(E.$(150)), onClick: function () { if (!afford(E.$(150))) return done(noMoney(E.$(150))); E.addMoney(-E.$(150)); var f = ease('karate'); m.athl = U.clamp(m.athl + Math.round(5 * f), 0, 100); E.stat('health', 3 * f); done('I trained ' + U.pick(['karate', 'jiu-jitsu', 'taekwondo', 'boxing', 'kung fu']) + '. 🥋'); } });
       if (a >= 12) items.push({ icon: '🥗', label: 'Go on a diet', onClick: function () { var f = ease('diet'); E.stat('health', 4 * f); E.stat('looks', 3 * f); E.stat('happy', -1); done('I started ' + U.pick(['a keto diet', 'a vegan diet', 'intermittent fasting', 'a Mediterranean diet', 'the "cabbage soup" diet']) + '.'); } });
@@ -1945,7 +2004,7 @@ TL.actions = (function () {
 
   return {
     relationshipsMenu: relationshipsMenu, occupationMenu: occupationMenu, assetsMenu: assetsMenu,
-    activitiesMenu: activitiesMenu, openUniversity: openUniversity, tradeMenu: tradeMenu, divorce: divorce, addPet: addPet, petMenu: petMenu, personMenu: personMenu, prisonMenu: prisonMenu, fameMenu: fameMenu, assetMenu: assetMenu,
+    activitiesMenu: activitiesMenu, writeDiary: writeDiary, diaryAvailable: function () { return !diaryInProgress && !used('diary'); }, openUniversity: openUniversity, tradeMenu: tradeMenu, divorce: divorce, addPet: addPet, petMenu: petMenu, personMenu: personMenu, prisonMenu: prisonMenu, fameMenu: fameMenu, assetMenu: assetMenu,
     roadTest: roadTest, lotteryDraw: lotteryDraw, achievementsMenu: achievementsMenu, socialMenu: socialMenu, personIcon: personIcon, roleLabel: roleLabel, done: done, nope: nope
   };
 })();

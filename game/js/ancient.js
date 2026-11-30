@@ -588,6 +588,7 @@ TL.eras.rome = (function () {
       var s = S(), a = st(), age = me().age, items = [];
       var free = a.cls !== 'slave';
       items.push({ section: 'Mind & Body' });
+      if (TL.nano && TL.nano.on() && TL.actions.diaryAvailable()) items.push({ icon: '📔', label: 'Write in my diary', sub: 'A first-person reflection on this year', onClick: TL.actions.writeDiary });
       if (age >= 6) items.push({ icon: '♨️', label: 'Go to the baths', sub: 'Hot rooms, cold plunges and gossip', right: E.fmt(den(1)), onClick: function () { var f = 1 / (1 + count('r_bath')); bump('r_bath'); E.addMoney(-den(1)); E.stat('happy', 6 * f); E.stat('health', 3 * f); done('I spent the afternoon at the baths. ♨️'); } });
       if (age >= 10) items.push({ icon: '🤼', label: 'Exercise at the palaestra', onClick: function () { var f = 1 / (1 + count('r_gym')); bump('r_gym'); me().athl = Math.min(100, me().athl + Math.round(4 * f)); E.stat('health', 2 * f); done('I wrestled and ran at the palaestra. 💪'); } });
       if (age >= 8 && (a.edu || age >= 14)) items.push({ icon: '📚', label: 'Read scrolls at a library', onClick: function () { var f = 1 / (1 + count('r_read')); bump('r_read'); E.stat('smarts', 4 * f); done('I read ' + U.pick(['Virgil\'s Aeneid', 'Homer', 'Cicero\'s speeches', 'Seneca\'s letters', 'Ovid\'s poems', 'Pliny\'s Natural History']) + '. 📜'); } });
