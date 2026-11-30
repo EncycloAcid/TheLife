@@ -18,6 +18,9 @@ jobs:
       - name: Simulate 200 families (engine fuzz test)
         run: node tests/simulate.js 200
 
+      - name: Sweep event builds and choices
+        run: node tests/events.js 40
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

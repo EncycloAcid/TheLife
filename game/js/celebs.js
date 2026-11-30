@@ -204,8 +204,8 @@ TL.celebs = (function () {
     var k = p.celeb.kind, ev = { movie: 'the premiere of their new movie', tv: 'the Emmys', pop: 'the Grammys', rap: 'the Grammys', nba: 'the All-Star Game', nfl: 'the Super Bowl', soccer: 'the championship final', tennis: 'the Wimbledon final', model: 'the Met Gala', reality: 'the reunion taping', influencer: 'a brand launch in Paris', tech: 'a product launch' }[k] || 'a gala';
     var outfit = E.$(U.rand(3, 15) * 1000);
     return { icon: '✨', title: 'Red carpet', text: p.first + ' wants me there for ' + ev + '.', choices: [
-      { label: 'Go all out (' + E.fmt(outfit) + ' outfit)', run: function () { E.addMoney(-outfit); E.fame(3); E.stat('happy', 8); E.rel(p, 8); return good('We stole the red carpet. Best-dressed lists, everywhere. ✨'); } },
-      { label: 'Go, keep it low-key', run: function () { E.fame(1); E.stat('happy', 4); E.rel(p, 4); return 'We had a great night, mostly away from the cameras.'; } },
+      { label: 'Go all out (' + E.fmt(outfit) + ' outfit)', run: function () { E.addMoney(-outfit); E.fame(3 + (TL.stardom && TL.stardom.publicistFame() ? 1 : 0)); E.stat('happy', 8); E.rel(p, 8); return good('We stole the red carpet. Best-dressed lists, everywhere. ✨'); } },
+      { label: 'Go, keep it low-key', run: function () { E.fame(1 + (TL.stardom && TL.stardom.publicistFame() ? 1 : 0)); E.stat('happy', 4); E.rel(p, 4); return 'We had a great night, mostly away from the cameras.'; } },
       { label: 'Skip it', run: function () { E.rel(p, -8); return bad(p.first + ' went alone. The tabloids noticed I wasn\'t there.'); } }
     ] };
   } });
