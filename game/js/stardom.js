@@ -219,7 +219,7 @@ TL.stardom = (function () {
       var type = brandTypes().filter(function (t) { return t.type === b.type; })[0], age = s.year - b.year;
       b.q = U.clamp((b.q || 50) + U.rand(-6, 6), 0, 100);
       if (b.q < 20) { b.sold = s.year; E.log('🛍️ ' + b.name + ' folded after a rough year.', 'bad'); return; }
-      var rev = money(type.base * (b.q / 50) * Math.pow(level() / 70, 2) * (0.6 + loyalty() / 125) * U.randf(0.7, 1.3));
+      var rev = money(type.base * (b.q / 50) * Math.pow(level() / 70, 2) * (0.6 + loyalty() / 125) * (TL.spotlight ? TL.spotlight.imageMult() : 1) * U.randf(0.7, 1.3));
       b.rev = rev; b.total = (b.total || 0) + rev; income += rev;
       if (age >= 3 && b.q >= 60 && U.chance(0.06)) queue('st_buyout', { name: b.name, year: b.year });
     });

@@ -114,6 +114,10 @@ TL.phone = (function () {
     var feed = s.hoops && s.hoops.soc && s.hoops.soc.feed;
     var seen = {};
     if (feed && feed.length) feed.slice().reverse().filter(function (p) { if (seen[p.text]) return false; seen[p.text] = 1; return true; }).slice(0, 4).forEach(function (p) { out.push({ icon: p.who === 'me' ? '📱' : '💬', text: p.text, who: p.who === 'me' ? handle() : p.who, likes: p.likes }); });
+    if (s.spot && TL.spotlight) {
+      (Array.isArray(s.spot.clips) ? s.spot.clips : []).slice().reverse().slice(0, 2).forEach(function (c) { out.push(post('📺', c.t, user(), likes(f))); });
+      out.push(post('📰', 'My public image is ' + TL.spotlight.imageLabel() + '.', user(), likes(f)));
+    }
     if (f < 10) { out.push(post('🔍', 'Searched "' + nm + '". ' + U.pick(['Nobody is talking about me yet.', 'Just my old school photos.', 'Three other people with my name, all more famous.']), handle(), 0)); return out; }
     var job = s.job ? s.job.title : null;
     out.push(post('💬', takeOn(Math.min(99, f + (s.karma || 50) / 3), nm, ['$ seems like a genuinely good person.', 'Met $ once. So nice.', 'Protect $ at all costs.'], ['$ is overrated, but I get it.', 'Not sure what $ is famous for, honestly.'], ['$ is the worst. Fight me.', 'Can we stop making $ famous?']), user(), likes(f)));

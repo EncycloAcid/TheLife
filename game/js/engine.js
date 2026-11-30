@@ -1639,6 +1639,7 @@ TL.engine = (function () {
     delete s.parole;
     s.record.push({ crime: crime, year: s.year, years: years });
     s.prison = { remaining: years, total: years, served: 0, crime: crime, name: U.pick(['Blackrock', 'Ironwood', 'Stonegate', 'Redfield', 'Graymoor', 'Kingsbridge']) + (me().age < 18 ? ' Juvenile Detention Center' : ' State Penitentiary'), appealed: false };
+    if (TL.spotlight) TL.spotlight.image(-15);
     if (s.job) fire('Being sent to prison cost me my job.');
     if (s.edu) { log('I was expelled from ' + s.edu.school + '.', 'bad'); s.edu = null; }
     log('⛓️ I was sentenced to ' + U.plural(years, 'year') + ' in ' + s.prison.name + ' for ' + crime.toLowerCase() + '.', 'bad');
@@ -1762,6 +1763,7 @@ TL.engine = (function () {
     else if (s.social.platform && s.followers > 0) {
       s.followers = Math.max(0, Math.round(s.followers * U.randf(0.9, 1.2) + s.fame * U.rand(50, 500)));
     }
+    if (TL.spotlight) TL.spotlight.yearly(); // public image, interviews and celebrity life (js/spotlight.js)
     if (m.age >= 18 && people('friend').length < 1 && U.chance(0.3)) {
       var f = addPerson({ role: 'friend', age: m.age + U.rand(-4, 4), rel: U.rand(40, 70) });
       log('I made a new friend, ' + fullName(f) + '.');

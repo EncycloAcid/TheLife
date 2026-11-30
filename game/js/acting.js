@@ -722,7 +722,8 @@ TL.acting = (function () {
     var c = best.credit, k = KINDS[c.kind], f = me().gender === 'F', lead = /Lead/.test(c.part);
     if (!(k.film && c.kind !== 'student') && !k.series && !k.stage) return;
     if (c.kind === 'commercial' || c.part === 'Guest star' && U.chance(0.7)) return;
-    var p = (best.review - 82) / 40 + x.rep / 500 + (lead ? 0.04 : 0) + (c.awards ? 0.12 : 0);
+    var edge = TL.spotlight ? TL.spotlight.awardEdge() : 0;
+    var p = (best.review - 82) / 40 + x.rep / 500 + (lead ? 0.04 : 0) + (c.awards ? 0.12 : 0) + edge;
     if (!U.chance(U.clamp(p, 0, 0.75))) return;
     var aw = k.film ? 'Academy Award' : k.series ? 'Emmy Award' : 'Tony Award';
     if (k.film && U.chance(0.35)) aw = 'Golden Globe';
@@ -730,7 +731,7 @@ TL.acting = (function () {
       : k.series ? 'Outstanding ' + (lead ? 'Lead' : 'Supporting') + ' ' + (f ? 'Actress' : 'Actor') + ' for "' + c.title + '"'
       : 'Best ' + (f ? 'Actress' : 'Actor') + ' in a Play for "' + c.title + '"';
     c.nom = aw; x.noms++; x.nomYear = S().year;
-    var win = 0.18 + (best.review - 84) / 45 + x.rep / 600 - x.wins * 0.05;
+    var win = 0.18 + (best.review - 84) / 45 + x.rep / 600 - x.wins * 0.05 + edge;
     // Film awards are won in campaigns as much as performances.
     if (k.film && S().year >= 1940) E.queue('ac_campaign', { award: aw, cat: cat, win: win, year: S().year });
     else E.queue('award', { award: aw, cat: cat, win: win });

@@ -176,3 +176,5 @@ node tests/events.js 120
 ```
 
 The event sweep builds every event in the game and runs every choice across 120 random lives (modern, Rome, medieval England and the Viking Age, royal or not), both as-is and right after quitting the current job, so an event can never crash when the career or person it was about is gone.
+
+**Celebrity life**: step into the spotlight with live late-night, morning-show, podcast and sit-down interviews, era-specific radio and game shows, public-image choices, press clippings, fan encounters and the occasional live-TV mishap.
