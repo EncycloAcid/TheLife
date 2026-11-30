@@ -189,7 +189,7 @@ TL.spotlight = (function () {
   }
   function hasGiftCareer() {
     var s = S(), j = s.job || {};
-    return !!(s.music || s.acting || s.sports || s.hoops || j.hoops || j.pro || s.pro || s.creator);
+    return !!(s.music || s.acting || s.sports || s.hoops || j.hoops || j.pro || s.pro || s.channel || s.creator);
   }
   function yearly() {
     if (!on()) return;
