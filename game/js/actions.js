@@ -1389,6 +1389,15 @@ TL.actions = (function () {
   function diaryItem() {
     return { icon: '📔', label: 'Write in my diary', sub: 'A first-person reflection on this year', onClick: writeDiary };
   }
+  function readDiaryItem() {
+    return { icon: '📔', label: 'Read my diary', onClick: readDiary };
+  }
+  function readDiary() {
+    var text = (S().diary || []).slice(-10).reverse().map(function (entry) {
+      return 'Age ' + entry.age + ' (' + entry.y + ')\n' + entry.t;
+    }).join('\n\n');
+    ui().safeAlert('📔 My diary', text);
+  }
   function writeDiary() {
     if (diaryInProgress || used('diary')) return;
     diaryInProgress = true;
@@ -1404,7 +1413,10 @@ TL.actions = (function () {
       if (!entry) { ui().toast('Gemini Nano couldn\'t answer right now.'); return; }
       if (used('diary')) return;
       use('diary');
-      E.log('📔 Dear diary: ' + entry.replace(/\s+/g, ' ').trim());
+      s0.diary = s0.diary || [];
+      s0.diary.push({ y: y0, age: s0.me.age, t: entry });
+      while (s0.diary.length > 50) s0.diary.shift();
+      E.log('📔 I wrote in my diary.');
       E.save();
       ui().refresh();
       ui().safeAlert('📔 My diary', entry);
@@ -1418,6 +1430,7 @@ TL.actions = (function () {
       if (a < 3) {
         items = [{ info: true, html: '<p>I\'m just a baby. 👶 Maybe cry for attention?</p>' }, { icon: '😭', label: 'Cry', onClick: function () { E.people(['mother', 'father']).forEach(function (p) { E.rel(p, -1); }); done('I cried until someone picked me up.'); } }, { icon: '🧸', label: 'Play with toys', onClick: function () { E.stat('happy', 3 * diminish('toys')); done('I played with my toys.'); } }];
         if (!used('diary') && !diaryInProgress && TL.nano && TL.nano.on()) items.push(diaryItem());
+        if (S().diary && S().diary.length) items.push(readDiaryItem());
         return items;
       }
       items.push({ section: 'Mind & Body' });
@@ -1425,6 +1438,7 @@ TL.actions = (function () {
       items.push({ icon: '📚', label: 'Library', onClick: function () { var f = ease('lib'); E.stat('smarts', U.rand(2, 5) * f); done('I read ' + U.pick(['a mystery novel', 'a history book', 'a science book', 'a biography', 'a book of poetry', 'a self-help book', 'a comic book']) + ' at the library.'); } });
       items.push({ icon: '🧘', label: 'Meditate', disabled: a < 8, onClick: function () { var f = ease('med'); E.stat('happy', U.rand(5, 10) * f); E.stat('health', 1.5 * f); done('I meditated and feel at peace. 🧘'); } });
       if (!used('diary') && !diaryInProgress && TL.nano && TL.nano.on()) items.push(diaryItem());
+      if (S().diary && S().diary.length) items.push(readDiaryItem());
       items.push({ icon: '🚶', label: 'Go for a walk', onClick: function () { var f = ease('walk'); E.stat('health', 3 * f); E.stat('happy', 4 * f); if (U.chance(0.05)) { var amt = E.$(U.rand(5, 50)); E.addMoney(amt); return done(good('I went for a walk and found ' + E.fmt(amt) + ' on the ground!')); } done('I went for a walk around ' + U.pick(['the park', 'the neighborhood', 'the lake', 'downtown']) + '.'); } });
       if (a >= 6) items.push({ icon: '🥋', label: 'Martial arts', right: E.fmt(E.$(150)), onClick: function () { if (!afford(E.$(150))) return done(noMoney(E.$(150))); E.addMoney(-E.$(150)); var f = ease('karate'); m.athl = U.clamp(m.athl + Math.round(5 * f), 0, 100); E.stat('health', 3 * f); done('I trained ' + U.pick(['karate', 'jiu-jitsu', 'taekwondo', 'boxing', 'kung fu']) + '. 🥋'); } });
       if (a >= 12) items.push({ icon: '🥗', label: 'Go on a diet', onClick: function () { var f = ease('diet'); E.stat('health', 4 * f); E.stat('looks', 3 * f); E.stat('happy', -1); done('I started ' + U.pick(['a keto diet', 'a vegan diet', 'intermittent fasting', 'a Mediterranean diet', 'the "cabbage soup" diet']) + '.'); } });
@@ -1972,7 +1986,7 @@ TL.actions = (function () {
     ui().menu('Prison ⛓️', function () {
       var pr = S().prison;
       // Released while this screen was open (parole, pardon, end of sentence): don't crash on a null cell.
-      if (!pr) return [{ info: true, html: '<p>🔓 I\'m out of prison. Freedom!</p>' }];
+      if (!pr) return [{ info: true, html: '<p>🔓 I\'m out of prison. Freedom!</p>' }].concat(S().diary && S().diary.length ? [readDiaryItem()] : []);
       return [
         { info: true, html: '<div class="kv"><b>' + U.esc(pr.name) + '</b><br>Crime: ' + pr.crime + '<br>Sentence: ' + U.plural(pr.total, 'year') + ' · ' + U.plural(pr.remaining, 'year') + ' left' + (pr.total >= 3 && !(TL.ancient && TL.ancient.on()) ? '<br>Parole: ' + (pr.served >= Math.ceil(pr.total / 2) ? 'a hearing every year · ' : 'eligible after ' + U.plural(Math.ceil(pr.total / 2), 'year') + ' · ') + 'conduct ' + ((pr.conduct || 0) >= 3 ? 'excellent' : (pr.conduct || 0) >= 1 ? 'good' : (pr.conduct || 0) < 0 ? 'poor' : 'average') : '') + '</div>' },
         { icon: '⚖️', label: 'Appeal my sentence', sub: pr.appealed ? 'Already appealed' : 'Costs ' + E.fmt(E.$(10000)), disabled: pr.appealed, onClick: function () {
@@ -1994,7 +2008,7 @@ TL.actions = (function () {
         { icon: '🙏', label: 'Good behavior', onClick: function () { var f = diminish('behave'); E.karma(1); if (f >= 0.5) pr.conduct = Math.min(8, (pr.conduct || 0) + 1); if (U.chance(0.12 * f) && pr.remaining > 1) { pr.remaining--; return done(good('The parole board noticed my good behavior. A year was cut from my sentence!')); } done('I kept my head down and followed the rules.'); } },
         { icon: '🔥', label: 'Start a riot', danger: true, onClick: function () { E.karma(-3); pr.conduct = (pr.conduct || 0) - 2; if (U.chance(0.3)) { E.stat('happy', 10); return done('The riot was chaos. Nobody knew I started it. 😈'); } pr.remaining += 1; pr.total += 1; E.stat('health', -12); done(bad('The guards caught me. +1 year and solitary confinement.')); } },
         { icon: '🤝', label: 'Befriend an inmate', onClick: function () { if (used('inmate') > 1) return done(nope('Nobody else wants to talk.')); use('inmate'); var p = E.addPerson({ role: 'friend', age: me().age + U.rand(-10, 15), rel: 50, gender: me().gender, job: 'Inmate' }); done('I befriended ' + E.fullName(p) + ' in the cafeteria.'); } }
-      ];
+      ].concat(S().diary && S().diary.length ? [readDiaryItem()] : []);
     });
   }
 
@@ -2012,7 +2026,7 @@ TL.actions = (function () {
 
   return {
     relationshipsMenu: relationshipsMenu, occupationMenu: occupationMenu, assetsMenu: assetsMenu,
-    activitiesMenu: activitiesMenu, writeDiary: writeDiary, diaryAvailable: function () { return !diaryInProgress && !used('diary'); }, openUniversity: openUniversity, tradeMenu: tradeMenu, divorce: divorce, addPet: addPet, petMenu: petMenu, personMenu: personMenu, prisonMenu: prisonMenu, fameMenu: fameMenu, assetMenu: assetMenu,
+    activitiesMenu: activitiesMenu, writeDiary: writeDiary, readDiary: readDiary, diaryAvailable: function () { return !diaryInProgress && !used('diary'); }, openUniversity: openUniversity, tradeMenu: tradeMenu, divorce: divorce, addPet: addPet, petMenu: petMenu, personMenu: personMenu, prisonMenu: prisonMenu, fameMenu: fameMenu, assetMenu: assetMenu,
     roadTest: roadTest, lotteryDraw: lotteryDraw, achievementsMenu: achievementsMenu, socialMenu: socialMenu, personIcon: personIcon, roleLabel: roleLabel, done: done, nope: nope
   };
 })();
