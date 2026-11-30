@@ -70,7 +70,7 @@ function check(S) {
   S.people.forEach(function (p) { if (isNaN(p.rel)) throw new Error('rel NaN ' + p.first + ' ' + p.role); });
 }
 
-var N = +process.argv[2] || 200, ages = [], gens = 0, rich = 0, jailed = 0, married = 0, deg = 0;
+var N = +process.argv[2] || 200, ages = [], gens = 0, rich = 0, richCommon = 0, royals = 0, jailed = 0, married = 0, deg = 0;
 var base = process.argv[3] != null ? +process.argv[3] : Math.floor(Math.random() * 1e9);
 for (var n = 0; n < N; n++) {
   seed(base + n);
@@ -104,7 +104,9 @@ function playFamily() {
     var rc = TL.recap.html();
     if (!rc || /undefined|NaN/.test(rc)) throw new Error('bad life recap: ' + rc.slice(0, 300));
     ages.push(S.me.age);
-    if (TL.engine.netWorth() > TL.engine.$(1e6)) rich++;
+    var royal = !!(S.royal || (S.anc && S.anc.rule) || (TL.dynasty && TL.dynasty.royal && TL.dynasty.royal()));
+    if (royal) royals++;
+    if (TL.engine.netWorth() > TL.engine.$(1e6)) { rich++; if (!royal) richCommon++; }
     if (S.record.length) jailed++;
     if (S.ach.indexOf('married') >= 0) married++;
     if (TL.engine.hasDegree('bachelor')) deg++;
@@ -117,4 +119,4 @@ function playFamily() {
 ages.sort(function (a, b) { return a - b; });
 console.log('OK', N, 'families,', ages.length, 'lives,', gens, 'legacy continuations');
 console.log('age at death: median', ages[ages.length >> 1], 'min', ages[0], 'max', ages[ages.length - 1]);
-console.log('millionaires', rich, '| criminals', jailed, '| married', married, '| graduates', deg);
+console.log('millionaires', rich, '(non-royal', richCommon + '/' + (ages.length - royals) + ') | criminals', jailed, '| married', married, '| graduates', deg);

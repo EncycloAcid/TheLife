@@ -1808,7 +1808,7 @@ TL.engine = (function () {
     var worth = Math.max(0, netWorth());
     var kids = heirs();
     var viaGrandchild = c.role === 'grandchild';
-    var estateTax = worth > $(5000000) ? 0.35 : 0.05;
+    var estateTax = worth > $(10000000) ? 0.4 : worth > $(1000000) ? 0.25 : 0.05;
     var share = TL.features ? TL.features.willShare(c, kids) : (kids.length ? 1 / kids.length : 1);
     var inheritance = Math.round(worth * (1 - estateTax) * share * (c.rel > 30 ? 1 : 0.5));
     var dead = me();
