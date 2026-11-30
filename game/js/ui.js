@@ -839,7 +839,8 @@ TL.ui = (function () {
     (s.log || []).forEach(function (year) {
       (year.entries || []).forEach(function (entry) { if (entry && entry.t) entries.push(entry.t); });
     });
-    var logText = entries.join('\n').slice(0, 2500);
+    var logText = entries.join('\n');
+    if (logText.length > 2500) logText = logText.slice(0, 1000) + '\n…\n' + logText.slice(-1500);
     var promptText = 'Write a warm, family-friendly eulogy of about 150 words for this person. Use the obituary and chronological life log as your only factual sources.\n\nObituary:\n' +
       obituary() + '\n\nChronological life log:\n' + logText;
     toast('Generating…');
