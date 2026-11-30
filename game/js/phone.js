@@ -116,7 +116,15 @@ TL.phone = (function () {
     if (feed && feed.length) feed.slice().reverse().filter(function (p) { if (seen[p.text]) return false; seen[p.text] = 1; return true; }).slice(0, 4).forEach(function (p) { out.push({ icon: p.who === 'me' ? '📱' : '💬', text: p.text, who: p.who === 'me' ? handle() : p.who, likes: p.likes }); });
     if (s.spot && TL.spotlight) {
       (Array.isArray(s.spot.clips) ? s.spot.clips : []).slice().reverse().slice(0, 2).forEach(function (c) { out.push(post('📺', c.t, user(), likes(f))); });
-      out.push(post('📰', 'My public image is ' + TL.spotlight.imageLabel() + '.', user(), likes(f)));
+      if (U.chance(0.5)) {
+        var label = TL.spotlight.imageLabel();
+        var headline = label === 'Beloved' ? nm + ' can do no wrong right now'
+          : label === 'Liked' ? 'Everyone\'s rooting for ' + nm
+            : label === 'Mixed' ? 'Is ' + nm + ' overexposed?'
+              : label === 'Controversial' ? nm + ' divides the internet again'
+                : nm + ' is canceled. Can they come back?';
+        out.push(post('📰', headline, U.pick(['@celebgossip', '@pagesix_fan', '@spotted']), likes(f)));
+      }
     }
     if (f < 10) { out.push(post('🔍', 'Searched "' + nm + '". ' + U.pick(['Nobody is talking about me yet.', 'Just my old school photos.', 'Three other people with my name, all more famous.']), handle(), 0)); return out; }
     var job = s.job ? s.job.title : null;

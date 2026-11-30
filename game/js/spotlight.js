@@ -20,70 +20,96 @@ TL.spotlight = (function () {
   ];
   var ANSWERS = {
     work: {
-      funny: 'The best work happened between coffee runs.',
-      honest: 'It took more out of me than I expected.',
-      humble: 'The whole team made it possible.',
-      spicy: 'The critics can argue with the audience.',
-      dodge: 'I will let the project speak for itself.'
+      funny: ['I made it between coffee runs.', 'I ran on coffee and deadlines.'],
+      honest: ['I wanted it to feel honest.', 'It took longer than I thought.'],
+      humble: ['The crew’s the reason it sings.', 'I had a brilliant team.'],
+      spicy: ['The reviews can catch up.', 'The numbers speak loud enough.'],
+      dodge: ['I’ll let the project talk.', 'No spoilers today.']
     },
     love: {
-      funny: 'My group chat has the real relationship updates.',
-      honest: 'It is a real relationship, not a headline.',
-      humble: 'I am lucky to have good people around me.',
-      spicy: 'The tabloids can keep guessing.',
-      dodge: 'I keep that part of my life private.'
+      funny: ['Ask our group chat.', 'Our dog knows more than I do.'],
+      honest: ['It’s real, not a headline.', 'We’re figuring it out together.'],
+      humble: ['I’m lucky to have them.', 'They’re the best part of a loud day.'],
+      spicy: ['The tabloids can keep guessing.', 'They can print what they want.'],
+      dodge: ['I’ll keep that one private.', 'That’s ours, not the show’s.']
     },
     rival: {
-      funny: 'I wish them well from several award podiums away.',
-      honest: 'They are talented, and the competition is real.',
-      humble: 'There is room for both of us.',
-      spicy: 'I will let the scoreboard answer.',
-      dodge: 'No comment on their latest quote.'
+      funny: ['I wish them luck from the podium.', 'We’re both great at keeping score.'],
+      honest: ['They’re talented. I respect that.', 'The competition’s real, and I like it.'],
+      humble: ['There’s room for both of us.', 'I’ve learned a lot from them.'],
+      spicy: ['The scoreboard can answer.', 'Let’s see who’s still here next year.'],
+      dodge: ['I didn’t catch the quote.', 'I’m not taking that bait.']
     },
     headlines: {
-      funny: 'The internet has never met a quiet week it liked.',
-      honest: 'I understand why people were upset.',
-      humble: 'I have more listening to do.',
-      spicy: 'Some of the story is missing context.',
-      dodge: 'My team has already addressed it.'
+      funny: ['The internet’s never met a quiet week.', 'I’d like one headline about my lunch.'],
+      honest: ['I get why people were upset.', 'I should’ve handled it better.'],
+      humble: ['I’ve got more listening to do.', 'I’m trying to learn from it.'],
+      spicy: ['There’s more to the story.', 'Some of that coverage missed the point.'],
+      dodge: ['My team’s said enough.', 'I’m not relitigating it today.']
     },
     money: {
-      funny: 'The house has more closets than I have shoes.',
-      honest: 'I worked hard, and I know I have been fortunate.',
-      humble: 'A home is only as good as the people in it.',
-      spicy: 'Success is not an apology.',
-      dodge: 'I would rather talk about the work.'
+      funny: ['That closet’s bigger than my first apartment.', 'I still lose my keys in there.'],
+      honest: ['I’ve worked hard and been lucky.', 'Money changed things. I’m not pretending otherwise.'],
+      humble: ['Home’s about who’s there.', 'I’m grateful I can share it.'],
+      spicy: ['Success isn’t an apology.', 'I don’t owe anyone a smaller life.'],
+      dodge: ['Let’s talk about the work.', 'The house isn’t the interesting part.']
     },
     childhood: {
-      funny: 'I was the kid who put on a show at dinner.',
-      honest: 'My family taught me how to keep going.',
-      humble: 'I am still carrying lessons from home.',
-      spicy: 'I was a lot more confident than talented.',
-      dodge: 'Those stories are for the family group chat.'
+      funny: ['I put on shows at dinner. Bad ones.', 'I charged my cousins admission.'],
+      honest: ['My family taught me to keep going.', 'I was quieter than people think.'],
+      humble: ['I’m still carrying those lessons.', 'I wouldn’t be here without them.'],
+      spicy: ['I had more nerve than talent.', 'I was a handful. Ask my teachers.'],
+      dodge: ['Those stories stay in the family chat.', 'I’m saving that one for home.']
     },
     future: {
-      funny: 'I am hoping for a vacation with no cameras.',
-      honest: 'I want to keep making work that matters.',
-      humble: 'I am taking it one year at a time.',
-      spicy: 'There is a project coming that will surprise people.',
-      dodge: 'You will have to wait and see.'
+      funny: ['A vacation with no cameras, please.', 'I’d like a nap with no press release.'],
+      honest: ['I want to make work that matters.', 'I’m still figuring out the next step.'],
+      humble: ['I’m taking it one year at a time.', 'I’m lucky to get another chapter.'],
+      spicy: ['There’s a project coming. Watch this space.', 'I’m not done surprising people.'],
+      dodge: ['You’ll have to wait and see.', 'I’m keeping the next move quiet.']
     },
     rapid: {
-      funny: 'The snacks were better than the script.',
-      honest: 'I choose the quiet night at home.',
-      humble: 'I am grateful I get to choose.',
-      spicy: 'I would cancel the group chat.',
-      dodge: 'I plead the fifth on that one.'
+      funny: ['The snacks beat the script.', 'I’d bring my own coffee.'],
+      honest: ['A quiet night at home, every time.', 'I’m an early-morning person.'],
+      humble: ['I’m grateful I get to choose.', 'I’ll take whatever the crew’s having.'],
+      spicy: ['I’d cancel the group chat.', 'Pineapple belongs on pizza. Fight me.'],
+      dodge: ['I plead the fifth.', 'Next question, please.']
     },
     politics: {
-      funny: 'I would rather campaign for better airport coffee.',
-      honest: 'I want people to listen before they shout.',
-      humble: 'I am still learning, like everyone else.',
-      spicy: 'That policy deserves a much tougher question.',
-      dodge: 'I am here to promote the project.'
+      funny: ['I’m campaigning for better airport coffee.', 'My platform’s one extra day off.'],
+      honest: ['People should listen before they shout.', 'I care, but I’m still learning.'],
+      humble: ['I’m no expert. I’m paying attention.', 'I’ve got more to learn.'],
+      spicy: ['That policy needs a tougher question.', 'We can do better than that.'],
+      dodge: ['I’m here to talk about the project.', 'I’ll leave that one to the candidates.']
     }
   };
-  var ICON = { funny: '😂', honest: '💯', humble: '🙏', spicy: '🌶️', dodge: '🤐' };
+  var REACTIONS = {
+    late: {
+      high: ['The band hit a rimshot and the crowd roared.', 'The host slapped the desk laughing.', 'The room came alive on $show.'],
+      mid: ['The band gave me a soft sting; the crowd stayed with me.', 'The host grinned. I’ll take it.', 'A few laughs, a few nods on $show.'],
+      low: ['Crickets.', 'The host quickly changed the subject.', 'Someone in the crowd coughed. Rough beat on $show.']
+    },
+    morning: {
+      high: ['The co-hosts were visibly moved.', 'The whole desk lit up.', 'That landed beautifully on $show.'],
+      mid: ['A warm nod from the other side of the desk.', 'The co-hosts smiled. Not bad.', 'It got a polite laugh and a second question.'],
+      low: ['Crickets before the next segment.', 'The host quickly changed the subject.', 'Someone in the audience coughed. Oof.']
+    },
+    sitdown: {
+      high: ['The interviewer nodded slowly. That’s the answer they’ll lead with.', 'The room went quiet; I’d said enough.', 'That’s the clip the producers wanted.'],
+      mid: ['The interviewer took a note. I’ll take that.', 'A thoughtful pause, then the next question.', 'It landed, but $show kept moving.'],
+      low: ['The interviewer glanced at the next card.', 'The room stayed quiet for the wrong reason.', 'Someone coughed. The next question came fast.']
+    },
+    podcast: {
+      high: ['The host said, “That’s the clip.” It was.', 'The mics caught a real one on $show.', 'The host leaned in. “Exactly.”'],
+      mid: ['The host nodded and reached for the next card.', 'That earned a laugh from behind the mic.', 'A good answer, but not the clip of the week.'],
+      low: ['Crickets in the headphones.', 'The host quickly changed the subject.', 'Someone coughed off-mic. Not ideal.']
+    },
+    radio: {
+      high: ['The phone lines lit up; listeners loved it.', 'The host let the silence ring. It worked.', 'Callers were already talking about $show.'],
+      mid: ['The host chuckled; the phones stayed quiet.', 'A couple of callers agreed with me.', 'The answer made decent radio.'],
+      low: ['Dead air.', 'The host quickly changed the subject.', 'A caller hung up on $show.']
+    }
+  };
 
   function S() { return TL.S; }
   function ui() { return TL.ui; }
@@ -199,62 +225,62 @@ TL.spotlight = (function () {
   def('spot_booking', function (d) {
     var x = state();
     if (!on() || !d || !d.type || !d.show || shows(d.type).indexOf(d.show) < 0 || eligibleTypes().indexOf(d.type) < 0) return null;
-    return { icon: '📺', title: 'A booking request', text: 'The producers at ' + d.show + ' want me on the show. Do I want to go?', choices: [
-      { label: 'Accept the booking', run: function () { x.booked = { type: d.type, show: d.show, y: S().year }; return good('I accepted a booking on ' + d.show + '. I can go on this year from Celebrity life.'); } },
-      { label: 'Decline', run: function () { var loss = d.type === 'sitdown' && x.heat > 0 ? 4 : 1; image(-loss); return bad('I declined ' + d.show + '. The producers noticed.'); } }
+    return { icon: '📺', title: 'A booking request', text: 'They\'d like me on ' + d.show + '. Do I say yes?', choices: [
+      { label: 'Accept the booking', run: function () { x.booked = { type: d.type, show: d.show, y: S().year }; return good('I said yes to ' + d.show + '. It\'s on this year\'s calendar.'); } },
+      { label: 'Decline', run: function () { var loss = d.type === 'sitdown' && x.heat > 0 ? 4 : 1; image(-loss); return bad('I passed on ' + d.show + '. I could use a quiet night.'); } }
     ] };
   });
   def('spot_fan', function () {
     if (!on()) return null;
-    var crying = U.chance(0.2), text = crying ? 'A crying superfan recognized me and asked for a selfie.' : 'A fan spotted me while I was out and asked for a quick photo.';
+    var crying = U.chance(0.2), text = crying ? 'A superfan\'s crying and asking for a selfie.' : 'A fan\'s spotted me and wants a quick photo.';
     return { icon: '🤳', title: 'A fan says hello', text: text, choices: [
-      { label: 'Smile for a selfie', run: function () { image(2); E.stat('happy', 2); return good('I took a photo with them. They were beaming when we said goodbye.'); } },
-      { label: 'Politely decline', run: function () { image(-1); return 'I thanked them and kept walking. I needed a little space.'; } },
-      { label: 'Sign their arm / cast', run: function () { E.fame(1); return good('I signed their cast. They promised not to wash it.'); } }
+      { label: 'Smile for a selfie', run: function () { image(2); E.stat('happy', 2); return good('We took a selfie. They couldn\'t stop smiling.'); } },
+      { label: 'Politely decline', run: function () { image(-1); return 'I thanked them, but I needed a little space.'; } },
+      { label: 'Sign their arm / cast', run: function () { E.fame(1); return good('I signed their cast. They\'ll remember that.'); } }
     ] };
   });
   def('spot_paps', function () {
     if (!on() || S().fame < 45) return null;
-    return { icon: '📸', title: 'Paparazzi outside', text: 'Photographers are waiting outside the restaurant. Every move will be on camera.', choices: [
-      { label: 'Smile for the cameras', run: function () { image(1); E.fame(1); return good('I gave them a quick smile and headed home.'); } },
-      { label: 'Cover my face', run: function () { image(-1); return 'I covered my face and got into the car.'; } },
-      { label: 'Confront them', run: function () { image(-6); E.fame(2); return bad('I told them to back off. The clip is already everywhere.'); } }
+    return { icon: '📸', title: 'Paparazzi outside', text: 'The photographers are waiting outside the restaurant. They\'re ready for anything.', choices: [
+      { label: 'Smile for the cameras', run: function () { image(1); E.fame(1); return good('I gave them a quick grin and got out of there.'); } },
+      { label: 'Cover my face', run: function () { image(-1); return 'I covered up and got in the car. Not my finest look.'; } },
+      { label: 'Confront them', run: function () { image(-6); E.fame(2); return bad('I told them to back off. The clip\'s already everywhere.'); } }
     ] };
   });
   def('spot_stalker', function () {
     if (!on() || S().fame < 60) return null;
     var star = TL.stardom && TL.stardom.st ? TL.stardom.st() : null;
-    if (star && star.team.bodyguard) return { icon: '🛡️', title: 'A frightening fan', text: 'Someone has been following me and showing up at my home. My bodyguard took charge.', choices: [
-      { label: 'Let my bodyguard handle it', run: function () { image(2); E.stat('happy', 2); return good('My bodyguard got security involved and made sure I was safe.'); } }
+    if (star && star.team.bodyguard) return { icon: '🛡️', title: 'A frightening fan', text: 'Someone\'s been following me and showing up at home. My bodyguard\'s got it.', choices: [
+      { label: 'Let my bodyguard handle it', run: function () { image(2); E.stat('happy', 2); return good('My bodyguard got security involved. I\'m safe.'); } }
     ] };
     var security = E.$(U.rand(50, 150) * 1000), order = E.$(5000);
-    return { icon: '🛡️', title: 'A frightening fan', text: 'Someone has been following me and showing up at my home. What should I do?', choices: [
-      { label: 'Hire security (' + E.fmt(security) + ')', run: function () { if (S().money < security) return bad('I could not afford security. I changed my routine and asked friends to stay close.'); E.addMoney(-security); image(1); return good('I hired security and stopped going places alone.'); } },
-      { label: 'Get a restraining order (' + E.fmt(order) + ')', run: function () { if (S().money < order) return bad('I could not afford the legal help yet. I saved the messages and asked for support.'); E.addMoney(-order); E.karma(1); return good('The court issued a restraining order. I feel safer.'); } },
-      { label: 'Ignore it', run: function () { E.stat('happy', -8); if (U.chance(0.2)) E.stat('health', -10); return bad('I hoped it would stop on its own, but I stayed on edge.'); } }
+    return { icon: '🛡️', title: 'A frightening fan', text: 'Someone\'s been following me and turning up at home. What now?', choices: [
+      { label: 'Hire security (' + E.fmt(security) + ')', run: function () { if (S().money < security) return bad('I couldn\'t afford security, so I changed my routine and called friends.'); E.addMoney(-security); image(1); return good('I hired security. I won\'t go places alone for a while.'); } },
+      { label: 'Get a restraining order (' + E.fmt(order) + ')', run: function () { if (S().money < order) return bad('I couldn\'t afford legal help yet. I saved the messages.'); E.addMoney(-order); E.karma(1); return good('The court issued a restraining order. I feel safer.'); } },
+      { label: 'Ignore it', run: function () { E.stat('happy', -8); if (U.chance(0.2)) E.stat('health', -10); return bad('I hoped they\'d stop, but I stayed on edge.'); } }
     ] };
   });
   def('spot_gifting', function () {
     if (!on() || !hasGiftCareer()) return null;
-    return { icon: '🎁', title: 'A box of free stuff', text: 'Brands sent a mountain of products because of my career. I can keep it, donate it or pass.', choices: [
-      { label: 'Take everything', run: function () { E.stat('happy', 5); image(-2); return good('I kept the swag. My dressing room looks like a warehouse.'); } },
-      { label: 'Donate the swag', run: function () { E.karma(3); image(4); return good('I sent everything to a local shelter.'); } },
-      { label: 'Skip it', run: function () { return 'I asked the brands not to send anything else.'; } }
+    return { icon: '🎁', title: 'A box of free stuff', text: 'Brands sent a mountain of gear. Keep it, donate it, or pass?', choices: [
+      { label: 'Take everything', run: function () { E.stat('happy', 5); image(-2); return good('I kept the swag. My dressing room\'s a warehouse now.'); } },
+      { label: 'Donate the swag', run: function () { E.karma(3); image(4); return good('I sent it all to a local shelter.'); } },
+      { label: 'Skip it', run: function () { return 'I asked the brands not to send more. That\'s plenty.'; } }
     ] };
   });
   def('spot_list', function (d) {
     if (!on() || S().fame < 70) return null;
     var lists = qualifiedLists(), list = d && lists.indexOf(d.list) >= 0 ? d.list : U.pick(lists);
     if (!list) return null;
-    return { icon: '📰', title: 'A list with my name on it', text: 'I made ' + list + '. The recognition is already all over the news.', choices: [
-      { label: 'Celebrate', run: function () { E.stat('happy', 6); E.fame(1); if (list === 'TIME 100') E.achieve('time100'); addClip('I was named to ' + list + '.'); return good('I celebrated the recognition and thanked everyone who helped me get here.'); } }
+    return { icon: '📰', title: 'A list with my name on it', text: 'I made ' + list + '. It\'s all over the news.', choices: [
+      { label: 'Celebrate', run: function () { E.stat('happy', 6); E.fame(1); if (list === 'TIME 100') E.achieve('time100'); addClip('I made ' + list + '.'); return good('I celebrated and thanked everyone who got me here.'); } }
     ] };
   });
   def('spot_backlash', function () {
     if (!on() || image() >= 25) return null;
-    return { icon: '📉', title: 'A backlash is growing', text: 'People are furious with me online. I need to decide what to do next.', choices: [
-      { label: 'Post an apology video', run: function () { if (U.chance(0.4)) { image(-3); return bad('The apology felt rehearsed. The “insincere” meme made things worse.'); } image(8); return good('I took responsibility and apologized directly. Some people heard me.'); } },
-      { label: 'Lay low', run: function () { E.fame(-3); image(4); return 'I stopped posting for a while and let the conversation cool.'; } },
+    return { icon: '📉', title: 'A backlash is growing', text: 'People are furious with me online. I\'ve got to pick my next move.', choices: [
+      { label: 'Post an apology video', run: function () { if (U.chance(0.4)) { image(-3); return bad('The apology felt rehearsed. The “insincere” meme made it worse.'); } image(8); return good('I owned it and apologized. Some people heard me.'); } },
+      { label: 'Lay low', run: function () { E.fame(-3); image(4); return 'I stopped posting. Maybe it\'ll cool off.'; } },
       { label: 'Double down', run: function () { E.fame(3); image(-6); return bad('I doubled down. My supporters cheered, but the backlash grew.'); } }
     ] };
   });
@@ -283,24 +309,24 @@ TL.spotlight = (function () {
     var s = S(), partner = E.partner(), rival = TL.stardom && TL.stardom.st ? TL.stardom.st() : null;
     var work = latestWork(), house = richestHouse();
     var qs = {
-      work: ['What did making ' + work + ' teach you?', 'People are talking about ' + work + '. What do they miss?', 'Which moment in ' + work + ' felt most like you?'],
+      work: ['You just made ' + work + '. What did it teach you?', 'Everyone\'s talking about ' + work + '. What did they miss?', 'Which bit of ' + work + ' feels most like you?'],
       love: partner && partner.celeb
-        ? ['Fans love the couple name ' + (partner.celeb.couple || partner.first) + '. What is life with ' + partner.first + ' really like?', 'How do you and ' + partner.first + ' keep a relationship grounded when everyone is watching?', 'When did you realize ' + partner.first + ' was more than a headline?']
+        ? ['Fans love the couple name ' + (partner.celeb.couple || partner.first) + '. What\'s life with ' + partner.first + ' really like?', 'How do you and ' + partner.first + ' keep it real when everyone\'s watching?', 'Was there a moment you knew ' + partner.first + ' was more than a headline?']
         : partner
-          ? ['Are you seeing anyone? How did you and ' + partner.first + ' meet?', 'How do you protect your relationship with ' + partner.first + ' from the spotlight?', 'What does ' + partner.first + ' bring out in you?']
-          : ['Are you seeing anyone? How do you handle dating while famous?', 'Does being recognized make it harder to meet someone?', 'What do you look for in a person away from the cameras?'],
-      rival: ['Your rival ' + (rival && rival.rival ? rival.rival.name : 'has been everywhere this year') + ' is having a big year. What do you say?', 'You and ' + (rival && rival.rival ? rival.rival.name : 'your competition') + ' are often compared. Fair?', 'What do you admire about ' + (rival && rival.rival ? rival.rival.name : 'the people you compete with') + '?'],
-      headlines: ['The headlines about you have been intense. What do you want people to understand?', 'Your recent headlines have taken over the conversation. Is there context missing?', 'When the story gets louder than the facts, how do you respond?'],
-      money: ['That ' + house.name + ' is quite a home. What does success mean to you now?', 'You own ' + house.name + '. Has money changed how you think about home?', 'What is the best part of having a place like ' + house.name + '?'],
-      childhood: ['What were you like before anyone knew your name?', 'What would your younger self think of this life?', 'Who first told you that you could do this?'],
-      future: ['What are you hoping to do next?', 'What would make the next chapter feel meaningful?', 'Where do you want to be five years from now?'],
-      rapid: ['Rapid-fire: one thing you cannot travel without?', 'Quick one: early morning or late night?', 'No thinking: what song always gets you moving?'],
-      politics: ['Do you feel pressure to speak out on politics?', 'The audience wants your take on the election. What do you think?', 'When should a public figure use their platform on political issues?']
+          ? ['Are you seeing anyone? How did you and ' + partner.first + ' meet?', 'How do you keep things with ' + partner.first + ' yours?', 'What does ' + partner.first + ' bring out in you?']
+          : ['Are you seeing anyone? How\'s dating with cameras around?', 'Does getting recognized make it harder to meet someone?', 'What do you look for when the cameras are off?'],
+      rival: ['Your rival ' + (rival && rival.rival ? rival.rival.name : 'has been everywhere') + ' had a big year. What\'s your read?', 'You and ' + (rival && rival.rival ? rival.rival.name : 'your competition') + ' keep getting compared. Fair?', 'What do you admire about ' + (rival && rival.rival ? rival.rival.name : 'the people you compete with') + '?'],
+      headlines: ['The headlines have been rough. What do you wish people knew?', 'Everyone\'s talking about this. Is there context missing?', 'When a story outruns the facts, how do you handle it?'],
+      money: ['That ' + house.name + ' is quite a place. Has success changed how you see home?', 'You own ' + house.name + '. What still feels normal about it?', 'What\'s the best part of having a place like ' + house.name + '?'],
+      childhood: ['What were you like before everyone knew your name?', 'What would younger you say about all this?', 'Who first told you you could do it?'],
+      future: ['What\'s next for you?', 'What would make the next chapter feel worth it?', 'Where do you hope to be five years from now?'],
+      rapid: ['Rapid-fire: what\'s one thing you never travel without?', 'Quick one: early bird or night owl?', 'No thinking: what song gets you moving?'],
+      politics: ['Do you feel pressure to speak up about politics?', 'The audience wants your take on the election. What\'s your read?', 'When should a public figure use their platform?']
     };
     return { text: U.pick(qs[topic] || qs.rapid), hostile: (topic === 'headlines' || topic === 'politics') && (type === 'sitdown' || type === 'podcast'), topic: topic, show: show };
   }
   function answerText(topic, style) {
-    return (ANSWERS[topic] || ANSWERS.rapid)[style] || ANSWERS.rapid[style];
+    return U.pick((ANSWERS[topic] || ANSWERS.rapid)[style] || ANSWERS.rapid[style]);
   }
   function scoreAnswer(type, style) {
     var s = S(), bonus = 0, noise = 20;
@@ -311,10 +337,9 @@ TL.spotlight = (function () {
     else noise = 5;
     return U.clamp(Math.round(BASE[type][style] + bonus + U.rand(-noise, noise)), 0, 100);
   }
-  function reaction(score) {
-    if (score >= 70) return { text: 'The audience roared; the host loved it.', points: 2 };
-    if (score >= 40) return { text: 'The host smiled and the audience gave a warm response.', points: 1 };
-    return { text: 'The answer landed awkwardly; the audience shifted in their seats.', points: -1 };
+  function reaction(type, score, show) {
+    var band = score >= 70 ? 'high' : score >= 40 ? 'mid' : 'low';
+    return { text: U.pick(REACTIONS[type][band]).replace(/\$show/g, show), points: band === 'high' ? 2 : band === 'mid' ? 1 : -1 };
   }
   function mishap(type, show, next) {
     var kind = U.pick(['swear', 'wardrobe', 'name', 'fan']), y = S().year, title = 'Live on ' + show;
@@ -323,47 +348,48 @@ TL.spotlight = (function () {
       if (y < 2000) {
         var fine = E.$(U.rand(10, 50) * 1000); E.addMoney(-fine);
         options = [
-          { label: 'Apologize on air', fn: function () { image(2); E.karma(1); next('I apologized before the FCC fine made tomorrow’s papers.'); } },
-          { label: 'Laugh it off', fn: function () { image(-2); E.fame(1); next('I laughed, but the FCC still sent a fine.'); } },
+          { label: 'Apologize on air', fn: function () { image(2); E.karma(1); next('I apologized before the FCC fine hit tomorrow’s papers.'); } },
+          { label: 'Laugh it off', fn: function () { image(-2); E.fame(1); next('I laughed. The FCC still sent the bill.'); } },
           { label: 'Blame the delay', fn: function () { image(-3); next('I blamed the broadcast delay. Nobody bought it.'); } }
         ];
-        ui().choose(title, 'I swore on live television. The FCC issued a ' + E.fmt(fine) + ' fine.', options);
+        ui().choose(title, 'I swore on live TV. The FCC hit me with a ' + E.fmt(fine) + ' fine.', options);
       } else {
         E.fame(1); addClip('A bleeped moment on ' + show + ' became a meme.');
         options = [
-          { label: 'Own it', fn: function () { image(1); next('The bleeped word became a meme, and I owned the slip.'); } },
+          { label: 'Own it', fn: function () { image(1); next('The bleeped word became a meme. I owned the slip.'); } },
           { label: 'Lean into the meme', fn: function () { E.fame(1); image(-1); next('I leaned into the meme. The clip took off.'); } }
         ];
-        ui().choose(title, 'A word slipped out; the broadcast bleeped me, and the clip is already a meme.', options);
+        ui().choose(title, 'A word slipped out. They bleeped it, and the clip’s already a meme.', options);
       }
     } else if (kind === 'wardrobe') {
       options = [
-        { label: 'Make a joke and keep going', fn: function () { image(2); E.fame(1); next('I joked about the wardrobe malfunction and kept the interview moving.'); } },
-        { label: 'Take a quick break', fn: function () { image(1); next('The crew helped me reset, then we carried on.'); } },
+        { label: 'Make a joke and keep going', fn: function () { image(2); E.fame(1); next('I cracked a joke and kept going.'); } },
+        { label: 'Take a quick break', fn: function () { image(1); next('The crew reset me, and we carried on.'); } },
         { label: 'Pretend nothing happened', fn: function () { image(-1); next('I tried to ignore it, but the audience noticed.'); } }
       ];
-      ui().choose(title, 'A wardrobe malfunction happened under the studio lights.', options);
+      ui().choose(title, 'My outfit didn’t survive the studio lights.', options);
     } else if (kind === 'name') {
       options = [
-        { label: 'Correct them kindly', fn: function () { image(1); next('I corrected the host, and they got it right the second time.'); } },
-        { label: 'Turn it into a joke', fn: function () { E.fame(1); next('I made a joke about the new name and the audience laughed.'); } },
-        { label: 'Let it slide', fn: function () { next('I let the mispronunciation go and moved on.'); } }
+        { label: 'Correct them kindly', fn: function () { image(1); next('I corrected the host. They nailed it the second time.'); } },
+        { label: 'Turn it into a joke', fn: function () { E.fame(1); next('I joked about my new name. The audience laughed.'); } },
+        { label: 'Let it slide', fn: function () { next('I let the mispronunciation go. No big deal.'); } }
       ];
-      ui().choose(title, 'The host mispronounced my name in the introduction.', options);
+      ui().choose(title, 'The host botched my name on the intro.', options);
     } else {
       options = [
-        { label: 'Greet the fan', fn: function () { E.stat('happy', 2); image(1); next('I greeted the fan, then security escorted them safely away.'); } },
+        { label: 'Greet the fan', fn: function () { E.stat('happy', 2); image(1); next('I said hello. Security got them somewhere safe.'); } },
         { label: 'Let security take over', fn: function () { image(1); next('Security stepped in before anyone got hurt.'); } },
-        { label: 'Step offstage', fn: function () { image(-1); E.stat('happy', -1); next('I left the stage while the crew handled it.'); } }
+        { label: 'Step offstage', fn: function () { image(-1); E.stat('happy', -1); next('I left the stage. The crew handled it.'); } }
       ];
-      ui().choose(title, 'A fan rushed toward the stage before security reached them.', options);
+      ui().choose(title, 'A fan rushed the stage. Security’s on the way.', options);
     }
   }
-  function interview(type, show, cb) {
-    if (!on()) return done(bad('I am not in the spotlight right now.'));
-    if (!QUESTIONS[type] || shows(type).indexOf(show) < 0 || eligibleTypes().indexOf(type) < 0) return done(bad('That show is not available to me in this era.'));
-    if (used('spot_interview')) return done(bad('I already did a show this year.'));
-    use('spot_interview');
+  function interview(type, show, cb, booked) {
+    if (!on()) return done(bad('I’m not in the spotlight right now.'));
+    if (!QUESTIONS[type] || shows(type).indexOf(show) < 0 || eligibleTypes().indexOf(type) < 0) return done(bad('That show isn’t on in my era.'));
+    var action = booked ? 'spot_booked' : 'spot_interview';
+    if (used(action)) return done(bad(booked ? 'I’ve already done my booked show this year.' : 'I’ve already done a show this year.'));
+    use(action);
     var x = state(), topics = topicList(type).slice(0, QUESTIONS[type]), records = [], points = 0, highest = 0, i = 0;
     function finish(walkedOff, lastReaction) {
       var fameGain = U.clamp(Math.round((points + 4) * 5 / 12), 0, 5);
@@ -379,8 +405,11 @@ TL.spotlight = (function () {
       }
       if (x.booked && x.booked.y === S().year && x.booked.show === show) x.booked = null;
       if (points >= 8) E.achieve('talkshow');
-      var high = records.filter(function (r) { return r.score >= 70; }).slice(0, 3);
-      var summary = 'I went on ' + show + (walkedOff ? ' and walked off before the end.' : '.') + (high.length ? ' Highlights: ' + high.map(function (r) { return r.answer; }).join(' · ') : ' It was a mixed interview.') + (lastReaction ? ' ' + lastReaction : '');
+      var best = records.filter(function (r) { return r.score >= 70; }).sort(function (a, b) { return b.score - a.score; })[0];
+      var summary = points >= 6 ? 'I killed it on ' + show + '.' : points >= 2 ? 'Solid appearance on ' + show + '.' : 'My appearance on ' + show + ' didn\'t go well.';
+      if (walkedOff) summary += ' I walked off before the end.';
+      if (best) summary += ' Best answer: “' + best.answer + '”';
+      if (lastReaction) summary += ' ' + lastReaction;
       E.log('📺 ' + summary, points >= 3 ? 'good' : '');
       addClip(summary);
       var result = summary + ' Fame +' + fameGain + ', image ' + (imageGain >= 0 ? '+' : '') + imageGain + '.';
@@ -390,12 +419,13 @@ TL.spotlight = (function () {
     function ask(prefix) {
       if (i >= topics.length) return finish(false, prefix);
       var topic = topics[i++], question = questionFor(topic, type, show), styles = U.shuffle(STYLES.slice()).slice(0, 4);
-      var text = (prefix ? prefix + '\n\n' : '') + question.text;
+      var text = (prefix ? prefix + '\n' : '') + question.text;
       var options = styles.map(function (style) {
-        return { label: style.name + ' — ' + answerText(topic, style.id), fn: function () {
-          var score = scoreAnswer(type, style.id), r = reaction(score);
+        var answer = answerText(topic, style.id);
+        return { label: style.name + ' — ' + answer, fn: function () {
+          var score = scoreAnswer(type, style.id), r = reaction(type, score, show);
           points += r.points; highest = Math.max(highest, score);
-          records.push({ topic: topic, style: style.id, answer: answerText(topic, style.id), score: score, reaction: r.text });
+          records.push({ topic: topic, style: style.id, answer: answer, score: score, reaction: r.text });
           if (style.id === 'spicy' && score < 25) {
             image(-8);
             addClip('My comment on ' + show + ' started a firestorm.');
@@ -418,40 +448,44 @@ TL.spotlight = (function () {
     }
     start();
   }
-  function gameShow(show, cb) {
-    if (!on() || shows('gameshow').indexOf(show) < 0 || eligibleTypes().indexOf('gameshow') < 0) return done(bad('That game show is not available to me in this era.'));
-    if (used('spot_interview')) return done(bad('I already did a show this year.'));
-    use('spot_interview');
+  function gameShow(show, cb, booked) {
+    if (!on() || shows('gameshow').indexOf(show) < 0 || eligibleTypes().indexOf('gameshow') < 0) return done(bad('That game show isn’t on in my era.'));
+    var action = booked ? 'spot_booked' : 'spot_interview';
+    if (used(action)) return done(bad(booked ? 'I’ve already done my booked show this year.' : 'I’ve already done a show this year.'));
+    use(action);
     var round = 0, wins = 0, played = [];
     function finish() {
       var boost = U.clamp(2 + wins + U.rand(0, 1), 2, 6);
       image(boost); E.karma(2);
       if (state().booked && state().booked.y === S().year && state().booked.show === show) state().booked = null;
-      var text = 'I played three rounds on ' + show + ' and donated the prize money to charity. Public image +' + boost + '; karma +2.';
+      var text = played.join(' ') + ' I finished ' + show + ' with ' + wins + '/3 rounds won. I donated the prize money to charity; image +' + boost + ', karma +2.';
       E.log('🎲 ' + text, 'good'); addClip(text);
       done(good(text));
       if (typeof cb === 'function') cb({ wins: wins, image: state().image, result: text });
     }
-    function next() {
+    function next(previous) {
       if (round >= 3) return finish();
       round++;
-      ui().choose('🎲 ' + show + ' · Round ' + round, 'How do I play this one?', [
+      var prompt = previous ? previous + '\nRound ' + round + ': Pick your move.' : 'Round 1: Pick your move.';
+      ui().choose('🎲 ' + show + ' · Round ' + round, prompt, [
         { label: 'Play it smart', fn: function () { score('smart'); } },
         { label: 'Play for laughs', fn: function () { score('laughs'); } },
         { label: 'Go big', fn: function () { score('big'); } }
       ]);
     }
     function score(style) {
-      var m = S().me, stat = style === 'smart' ? m.smarts : style === 'laughs' ? m.looks : (m.smarts + m.looks) / 2;
+      var m = S().me, charm = TL.talents && TL.talents.has('charm') ? 10 : 0;
+      var stat = style === 'smart' ? m.smarts : style === 'laughs' ? (m.looks + m.smarts) / 2 + charm : (m.smarts + m.looks) / 2;
       var result = stat + U.rand(-35, 35) + (style === 'big' ? 8 : 0), won = result >= 60;
       if (won) wins++;
-      played.push(style + (won ? ' (won)' : ' (missed)'));
-      next();
+      var roundResult = 'Round ' + round + ': ' + (won ? 'I nailed it. 🎉' : 'Total miss.');
+      played.push(roundResult);
+      next(roundResult);
     }
     if (U.chance(0.12)) mishap('gameshow', show, next);
     else next();
   }
-  function runShow(type, show, cb) { return type === 'gameshow' ? gameShow(show, cb) : interview(type, show, cb); }
+  function runShow(type, show, cb, booked) { return type === 'gameshow' ? gameShow(show, cb, booked) : interview(type, show, cb, booked); }
 
   function pressClippings() {
     var clips = state().clips.slice(-10).reverse();
@@ -466,46 +500,46 @@ TL.spotlight = (function () {
         options.push({ label: typeName(type) + ' — ' + show, fn: function () { runShow(type, show); } });
       });
     });
-    if (!options.length) return done(bad('There are no shows for me in this era.'));
+    if (!options.length) return done(bad('There aren’t any shows in my era.'));
     ui().choose('🎤 Do an interview', 'Pick a format and a show.', options);
   }
   function gameShowPicker() {
-    if (eligibleTypes().indexOf('gameshow') < 0) return done(bad('There are no game shows for me in this era.'));
+    if (eligibleTypes().indexOf('gameshow') < 0) return done(bad('There aren’t any game shows in my era.'));
     var options = shows('gameshow').map(function (show) {
       return { label: show, fn: function () { gameShow(show); } };
     });
-    if (!options.length) return done(bad('There are no game shows for me in this era.'));
+    if (!options.length) return done(bad('There aren’t any game shows in my era.'));
     ui().choose('🎲 Play a game show', 'Pick a show and play three rounds.', options);
   }
   function layLow() {
     var x = state();
-    if (used('spot_low')) return done(bad('I already decided to lay low this year.'));
+    if (used('spot_low')) return done(bad('I’ve already decided to lay low this year.'));
     use('spot_low'); x.lowYear = S().year;
     S().pending = (S().pending || []).filter(function (p) { return p.id !== 'spot_booking'; });
     if (x.booked && x.booked.y === S().year) x.booked = null;
     E.fame(-2); image(5); E.stat('happy', 3);
-    return done(good('I stayed out of the headlines this year and took a breath.'));
+    return done(good('I stayed out of the headlines this year and finally took a breath.'));
   }
   function menu() {
-    if (!on()) return done(bad('I am not in the spotlight right now.'));
+    if (!on()) return done(bad('I’m not in the spotlight right now.'));
     ui().menu('Celebrity life', function () {
       var s = S(), x = state(), book = x.booked && x.booked.y === s.year ? x.booked.show : 'No booking';
       var items = [{ info: true, html: '<p><strong>Fame ' + s.fame + '</strong> · Public image ' + x.image + ' (' + imageLabel() + ')<br>' + book + '</p>' }];
-      if (x.booked && x.booked.y === s.year) items.push({ icon: '📺', label: 'Go on ' + x.booked.show + ' (booked)', onClick: function () { runShow(x.booked.type, x.booked.show); } });
+      if (x.booked && x.booked.y === s.year) items.push({ icon: '📺', label: 'Go on ' + x.booked.show + ' (booked)', onClick: function () { runShow(x.booked.type, x.booked.show, null, true); } });
       items.push({ icon: '🎤', label: 'Do an interview', sub: used('spot_interview') ? 'Done this year' : 'Late-night, morning, sit-down, podcast or radio', disabled: !!used('spot_interview'), onClick: interviewPicker });
       if (eligibleTypes().indexOf('gameshow') >= 0) items.push({ icon: '🎲', label: 'Play a game show', sub: used('spot_interview') ? 'Done this year' : 'Three rounds for charity', disabled: !!used('spot_interview'), onClick: gameShowPicker });
       items.push({ icon: '🤳', label: 'Meet fans', sub: used('spot_meet') ? 'Done this year' : 'A quick hello can mean a lot', disabled: !!used('spot_meet'), onClick: function () {
-        if (used('spot_meet')) return done(bad('I already met fans this year.'));
+        if (used('spot_meet')) return done(bad('I’ve already met fans this year.'));
         use('spot_meet'); image(3); E.stat('happy', 3);
         var star = TL.stardom && TL.stardom.st ? TL.stardom.st() : null;
         if (star) star.loyal = U.clamp((star.loyal || 0) + 3, 0, 100);
         done(good('I took time for photos and a few real conversations. The fans made my day.'));
       } });
       if (image() < 50) items.push({ icon: '📝', label: 'Post a statement', sub: used('spot_statement') ? 'Done this year' : 'Try to repair my public image', disabled: !!used('spot_statement'), onClick: function () {
-        if (used('spot_statement')) return done(bad('I already posted a statement this year.'));
+        if (used('spot_statement')) return done(bad('I’ve already posted a statement this year.'));
         use('spot_statement');
-        if (U.chance(0.25)) { image(-2); return done(bad('Nobody bought the statement. The comments made things worse.')); }
-        var gain = U.rand(2, 8); image(gain); done(good('I posted a sincere statement. My image improved by ' + gain + '.'));
+        if (U.chance(0.25)) { image(-2); return done(bad('Nobody bought my statement. The comments weren’t kind.')); }
+        var gain = U.rand(2, 8); image(gain); done(good('I posted a sincere statement. I’m up ' + gain + ' image points.'));
       } });
       items.push({ icon: '🕶️', label: 'Lay low this year', sub: used('spot_low') ? 'Already laying low' : 'Fame −2 · Image +5 · Happy +3', disabled: !!used('spot_low'), onClick: layLow });
       if (x.clips.length) items.push({ icon: '📰', label: 'Press clippings', sub: 'The last ' + Math.min(10, x.clips.length), onClick: pressClippings });
