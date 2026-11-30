@@ -1524,7 +1524,11 @@ TL.engine = (function () {
     var pt = partner();
     if (pt && pt.rel < 15 && U.chance(0.4)) {
       if (pt.role === 'spouse') queue('spouse_leaves', { pid: pt.id });
-      else { log(pt.first + ' broke up with me. 💔', 'bad'); pt.role = 'ex'; s.counts.exes++; stat('happy', -15); }
+      else {
+        log(pt.first + ' broke up with me. 💔', 'bad'); pt.role = 'ex'; s.counts.exes++;
+        if (pt.celeb) { pt.celeb.exSince = s.year; fame(3); log('🗞️ Our breakup made headlines for days.', 'bad'); }
+        stat('happy', -15);
+      }
     }
     if (TL.mind) TL.mind.yearly(); // the people in my life act on their own (js/mind.js)
     if (TL.talents) TL.talents.yearly(); // a hidden gift may show itself
@@ -1641,7 +1645,10 @@ TL.engine = (function () {
     stat('happy', -30);
     achieve('jailbird');
     var pt = partner();
-    if (pt && U.chance(0.4)) { log(pt.first + ' left me after hearing I was going to prison.', 'bad'); pt.role = 'ex'; s.counts.exes++; }
+    if (pt && U.chance(0.4)) {
+      log(pt.first + ' left me after hearing I was going to prison.', 'bad'); pt.role = 'ex'; s.counts.exes++;
+      if (pt.celeb) { pt.celeb.exSince = s.year; fame(3); log('🗞️ The breakup became another headline.', 'bad'); }
+    }
     petsToShelter();
   }
 
