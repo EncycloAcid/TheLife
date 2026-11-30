@@ -22,14 +22,14 @@ TL.business = (function () {
   // cogs: share of revenue spent on goods; rent per location; staff per
   // location and their yearly wage; mult: what buyers pay per $1 of profit.
   var TYPES = {
-    'Food Truck': { rev: 180000, cogs: 0.35, rent: 10000, staff: 2, wage: 30000, mult: 2.5, icon: '🚚', noun: 'truck' },
-    'Coffee Shop': { rev: 450000, cogs: 0.3, rent: 60000, staff: 6, wage: 28000, mult: 3, icon: '☕', noun: 'café' },
+    'Food Truck': { rev: 180000, cogs: 0.35, rent: 18000, staff: 2, wage: 30000, mult: 2.5, icon: '🚚', noun: 'truck' },
+    'Coffee Shop': { rev: 450000, cogs: 0.33, rent: 60000, staff: 6, wage: 28000, mult: 3, icon: '☕', noun: 'café' },
     'Gym': { rev: 560000, cogs: 0.1, rent: 150000, staff: 8, wage: 35000, mult: 3.5, icon: '🏋️', noun: 'gym' },
     'Restaurant': { rev: 1150000, cogs: 0.32, rent: 150000, staff: 18, wage: 32000, mult: 3, icon: '🍽️', noun: 'restaurant' },
     'Clothing Brand': { rev: 520000, cogs: 0.45, rent: 30000, staff: 5, wage: 40000, mult: 3.5, icon: '👕', noun: 'store' },
     'Car Dealership': { rev: 8000000, cogs: 0.85, rent: 300000, staff: 15, wage: 45000, mult: 3.5, icon: '🚗', noun: 'dealership' },
     'Nightclub': { rev: 1600000, cogs: 0.25, rent: 250000, staff: 25, wage: 30000, mult: 2.5, icon: '🪩', noun: 'club' },
-    'Hotel': { rev: 4000000, cogs: 0.2, rent: 0, staff: 60, wage: 35000, mult: 5, icon: '🏨', noun: 'hotel' },
+    'Hotel': { rev: 4000000, cogs: 0.25, rent: 300000, staff: 60, wage: 35000, mult: 5, icon: '🏨', noun: 'hotel' },
     'Tech Startup': { startup: true, icon: '🚀', noun: 'office' }
   };
   // [label, price multiplier, customer multiplier, the quality customers expect]
@@ -88,6 +88,7 @@ TL.business = (function () {
     var rev = t.rev * a.locations * demand * price;
     // A sharp eye for the books trims overhead (rent deals, scheduling), not the goods themselves.
     var cost = t.rev * a.locations * demand * t.cogs * goods + (t.rent * a.locations + a.staff * t.wage * (a.tier === 'premium' ? 1.1 : a.tier === 'budget' ? 0.92 : 1)) * (1 - (sk('fin') - 20) / 600);
+    cost += (rev - t.rev * a.locations * demand * t.cogs * goods) * 0.06; // overhead: insurance, utilities, card fees, repairs
     if (a.manager) cost += t.wage * 2.5 * Math.sqrt(a.locations);
     if (a.debt) { cost += a.debt.pay; a.debt.years--; if (a.debt.years <= 0) { delete a.debt; E.log('🏦 I paid off the loan on ' + a.name + '.', 'good'); } }
     var profit = Math.round(rev - cost);

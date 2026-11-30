@@ -1808,9 +1808,10 @@ TL.engine = (function () {
     var worth = Math.max(0, netWorth());
     var kids = heirs();
     var viaGrandchild = c.role === 'grandchild';
-    var estateTax = worth > $(5000000) ? 0.35 : 0.05;
+    // Marginal brackets, so a bigger estate never leaves the heir less.
+    var estateTax = Math.min(worth, $(1e6)) * 0.05 + Math.max(0, Math.min(worth, $(1e7)) - $(1e6)) * 0.25 + Math.max(0, worth - $(1e7)) * 0.4;
     var share = TL.features ? TL.features.willShare(c, kids) : (kids.length ? 1 / kids.length : 1);
-    var inheritance = Math.round(worth * (1 - estateTax) * share * (c.rel > 30 ? 1 : 0.5));
+    var inheritance = Math.round((worth - estateTax) * share * (c.rel > 30 ? 1 : 0.5));
     var dead = me();
     var newPeople = [];
     // the dead player becomes a (dead) parent or grandparent

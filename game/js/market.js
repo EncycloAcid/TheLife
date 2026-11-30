@@ -76,7 +76,7 @@ TL.market = (function () {
   // Called from engine.yearlyFinances; returns dividend income for the year.
   function year() {
     // Log returns, so the long-run median growth matches each stock's drift.
-    var s = S(), m = st(), lr = U.gauss(0.085, 0.14), mood = null;
+    var s = S(), m = st(), lr = U.gauss(0.07, 0.14), mood = null;
     if (U.chance(0.07)) { lr = U.randf(-0.5, -0.22); mood = 'crash'; }
     else if (U.chance(0.06)) { lr = U.randf(0.24, 0.34); mood = 'boom'; }
     // Historic years follow what really happened (1929, 2008, the '90s boom...).
