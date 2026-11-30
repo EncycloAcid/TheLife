@@ -320,6 +320,8 @@ TL.data = (function () {
     { id: 'jailbird', name: 'Jailbird', desc: 'Go to prison', icon: '⛓️' },
     { id: 'escape', name: 'Great Escape', desc: 'Break out of prison', icon: '🏃' },
     { id: 'famous', name: 'Famous', desc: 'Reach 80 fame', icon: '⭐' },
+    { id: 'talkshow', name: 'Late-night favorite', desc: 'Have a standout live-show interview', icon: '🎤' },
+    { id: 'time100', name: 'Most influential', desc: 'Be named to the TIME 100', icon: '🌎' },
     { id: 'influencer', name: 'Influencer', desc: 'Get 1 million followers', icon: '📱' },
     { id: 'ceo', name: 'Top of the Ladder', desc: 'Reach the top level of any career', icon: '🏆' },
     { id: 'lottery', name: 'Jackpot', desc: 'Win the lottery jackpot', icon: '🎰' },

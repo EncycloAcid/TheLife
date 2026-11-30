@@ -512,16 +512,17 @@ TL.music = (function () {
     var hit = x.songs.filter(function (q) { return q.year === s.year - 1 && q.peak && q.peak <= 5 && q.q >= 80 && !q.nom; })[0];
     if ((proj || hit) && !s.prison) {
       var first = x.albums.length <= 1 && x.noms === 0;
-      var p = proj ? (proj.review - 76) / 30 + Math.min(0.15, x.fans / 6e7) : 0.25;
+      var edge = TL.spotlight ? TL.spotlight.awardEdge() : 0;
+      var p = (proj ? (proj.review - 76) / 30 + Math.min(0.15, x.fans / 6e7) : 0.25) + edge;
       if (U.chance(U.clamp(p, 0, 0.8))) {
         var cat2 = proj ? (first && U.chance(0.5) ? 'Best New Artist' : proj.review >= 90 && U.chance(0.5) ? 'Album of the Year, for "' + proj.title + '"' : 'Best ' + x.genre + ' Album, for "' + proj.title + '"') : 'Song of the Year, for "' + hit.title + '"';
         (proj || hit).nom = true; x.noms++;
-        E.queue('award', { award: 'Grammy Award', cat: cat2, win: 0.2 + ((proj ? proj.review : 85) - 82) / 45 - x.wins * 0.04 });
+        E.queue('award', { award: 'Grammy Award', cat: cat2, win: 0.2 + ((proj ? proj.review : 85) - 82) / 45 - x.wins * 0.04 + edge });
       }
     }
     // A big music video can win at the VMAs.
     var vid = x.songs.filter(function (q) { return q.year === s.year - 1 && q.video && q.peak && q.peak <= 10 && !q.vma; })[0];
-    if (vid && !s.prison && U.chance(0.4)) { vid.vma = true; E.queue('award', { award: 'MTV Video Music Award', cat: 'Video of the Year, for "' + vid.title + '"', win: 0.3 + (hookOf(vid) - 70) / 100 }); }
+    if (vid && !s.prison && U.chance(U.clamp(0.4 + (TL.spotlight ? TL.spotlight.awardEdge() : 0), 0, 1))) { vid.vma = true; E.queue('award', { award: 'MTV Video Music Award', cat: 'Video of the Year, for "' + vid.title + '"', win: 0.3 + (hookOf(vid) - 70) / 100 + (TL.spotlight ? TL.spotlight.awardEdge() : 0) }); }
     // Legends get into the Rock and Roll Hall of Fame 25 years after their first release.
     var first = x.firstRel != null ? x.firstRel : x.started, plat = x.songs.concat(x.albums).filter(function (q) { return /Platinum|Diamond/.test(q.cert || ''); }).length;
     if (!x.rrhof && x.released && first != null && s.year - first >= 25 && (x.wins >= 2 || x.songs.filter(function (q) { return q.peak === 1; }).length >= 3 || x.fans >= 2e7 || plat >= 6)) {

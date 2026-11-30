@@ -214,7 +214,7 @@ TL.actions = (function () {
           items.push({ icon: '📸', label: 'Couple photoshoot / brand deal', sub: used(shootKey) ? 'Done this year' : 'A payday for the power couple', disabled: !!used(shootKey), onClick: function () {
             if (used(shootKey)) return done(nope('We already did a couple deal this year.'));
             use(shootKey);
-            var payout = E.$(Math.round((p.celeb.fame || 20) * U.rand(1, 4)) * 1000);
+            var payout = Math.round(E.$(Math.round((p.celeb.fame || 20) * U.rand(1, 4)) * 1000) * (TL.spotlight ? TL.spotlight.imageMult() : 1));
             E.addMoney(payout); E.fame(2); E.rel(p, 3);
             done(good('Our couple deal paid ' + E.fmt(payout) + '. The shoot was everywhere. 📸'));
           } });
@@ -1511,6 +1511,7 @@ TL.actions = (function () {
       items.push({ section: 'Fun & Social' });
       if (a >= 13 && (!TL.history || TL.history.exists('social'))) items.push({ icon: '📱', label: 'Social media', sub: S().social.platform ? S().followers.toLocaleString() + ' followers' : 'Create an account', onClick: socialMenu });
       if (a >= 13 && (!TL.history || TL.history.exists('youtube') || TL.creator.summary() !== 'Start a channel')) items.push({ icon: '🎬', label: 'Content creator', sub: TL.creator.summary(), onClick: TL.creator.menu });
+      if (TL.spotlight && TL.spotlight.on()) items.push({ icon: '🌟', label: 'Celebrity life', sub: 'Image: ' + TL.spotlight.imageLabel() + ' · Fame ' + S().fame, onClick: TL.spotlight.menu });
       if (a >= 18) items.push({ icon: '🪩', label: 'Nightclub', onClick: nightclub });
       if (a >= 18) items.push({ icon: '🧖', label: 'Spa day', right: E.fmt(E.$(250)), onClick: TL.world.spa });
       if (a >= 6) items.push({ icon: '🎣', label: 'Go fishing', onClick: TL.world.fishing });

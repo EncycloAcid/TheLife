@@ -230,7 +230,7 @@ TL.celebs = (function () {
     var p = who(d); if (!p) return null;
     return { icon: '📸', title: 'Paparazzi', text: 'Photographers swarmed ' + p.first + ' and me outside ' + U.pick(['a sushi restaurant', 'the airport', 'a club', 'the gym', 'a farmers market']) + '.', choices: [
       { label: 'Smile and wave', run: function () { E.fame(2); E.rel(p, 3); return good('We gave them the shot. Our photo was everywhere by morning. 📸'); } },
-      { label: 'Shove a camera away', run: function () { E.fame(4); E.karma(-3); E.addMoney(-E.$(15000)); return bad('The video went viral. I paid ' + E.fmt(E.$(15000)) + ' to settle with the photographer.'); } },
+      { label: 'Shove a camera away', run: function () { if (TL.spotlight) TL.spotlight.image(-5); E.fame(4); E.karma(-3); E.addMoney(-E.$(15000)); return bad('The video went viral. I paid ' + E.fmt(E.$(15000)) + ' to settle with the photographer.'); } },
       { label: 'Duck out the back', run: function () { E.rel(p, 6); return p.first + ' loved that I protect our privacy. 🤫'; } }
     ] };
   } });
@@ -308,8 +308,8 @@ TL.celebs = (function () {
     var p = who(d);
     if (!p || ['partner', 'fiance', 'spouse'].indexOf(p.role) < 0) return null;
     return { icon: '🗞️', title: 'Celebrity scandal', text: 'A story about ' + p.first + ' is everywhere, and reporters want to know where I stand.', choices: [
-      { label: 'Stand by them', run: function () { var shield = TL.stardom && TL.stardom.publicistFame && TL.stardom.publicistFame() ? 1 : 0; E.rel(p, 10); E.fame(-2 + shield); E.stat('happy', -4); return good('I stood by ' + p.first + '. We will get through this together.'); } },
-      { label: 'Distance myself publicly', run: function () { E.rel(p, -20); E.karma(-1); E.fame(1); return bad('I publicly distanced myself from ' + p.first + '. The headline made things worse between us.'); } },
+      { label: 'Stand by them', run: function () { var shield = TL.stardom && TL.stardom.publicistFame && TL.stardom.publicistFame() ? 1 : 0; if (TL.spotlight) TL.spotlight.image(-2); E.rel(p, 10); E.fame(-2 + shield); E.stat('happy', -4); return good('I stood by ' + p.first + '. We will get through this together.'); } },
+      { label: 'Distance myself publicly', run: function () { if (TL.spotlight) TL.spotlight.image(-3); E.rel(p, -20); E.karma(-1); E.fame(1); return bad('I publicly distanced myself from ' + p.first + '. The headline made things worse between us.'); } },
       { label: 'Say nothing', run: function () { E.rel(p, -5); return 'I kept quiet and waited for the story to pass.'; } }
     ] };
   } });
