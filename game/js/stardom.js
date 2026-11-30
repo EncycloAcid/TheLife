@@ -115,7 +115,7 @@ TL.stardom = (function () {
         if (brands.length && x.launchYear !== s.year) items.push({ icon: '🛍️', label: 'Launch a brand line', sub: 'One launch per year', onClick: function () {
           ui().choose('🛍️ Brand line', 'Which business should I launch?', brands.map(function (b) {
             var cost = money(b.cost);
-            return { label: b.type.charAt(0).toUpperCase() + b.type.slice(1), sub: b.one ? 'Collab · $1M advance' : 'Startup ' + E.fmt(cost), fn: function () {
+            return { label: b.type.charAt(0).toUpperCase() + b.type.slice(1) + ' · ' + (b.one ? 'collab, ' + E.fmt(money(1e6)) + ' advance' : E.fmt(cost) + ' to start'), fn: function () {
               var fee = b.one ? 0 : cost;
               if (!b.one && S().money < fee) return done(bad('I can’t afford the ' + E.fmt(fee) + ' startup cost.'));
               if (fee) E.addMoney(-fee);
