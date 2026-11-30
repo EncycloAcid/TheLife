@@ -523,8 +523,8 @@ TL.spotlight = (function () {
   function menu() {
     if (!on()) return done(bad('I’m not in the spotlight right now.'));
     ui().menu('Celebrity life', function () {
-      var s = S(), x = state(), book = x.booked && x.booked.y === s.year ? x.booked.show : 'No booking';
-      var items = [{ info: true, html: '<p><strong>Fame ' + s.fame + '</strong> · Public image ' + x.image + ' (' + imageLabel() + ')<br>' + book + '</p>' }];
+      var s = S(), x = state(), book = x.booked && x.booked.y === s.year ? U.esc(x.booked.show || 'Unknown show') : 'No booking';
+      var items = [{ info: true, html: '<p><strong>Fame ' + U.esc(String(s.fame)) + '</strong> · Public image ' + U.esc(String(x.image)) + ' (' + imageLabel() + ')<br>' + book + '</p>' }];
       if (x.booked && x.booked.y === s.year) items.push({ icon: '📺', label: 'Go on ' + x.booked.show + ' (booked)', onClick: function () { runShow(x.booked.type, x.booked.show, null, true); } });
       items.push({ icon: '🎤', label: 'Do an interview', sub: used('spot_interview') ? 'Done this year' : 'Late-night, morning, sit-down, podcast or radio', disabled: !!used('spot_interview'), onClick: interviewPicker });
       if (eligibleTypes().indexOf('gameshow') >= 0) items.push({ icon: '🎲', label: 'Play a game show', sub: used('spot_interview') ? 'Done this year' : 'Three rounds for charity', disabled: !!used('spot_interview'), onClick: gameShowPicker });
