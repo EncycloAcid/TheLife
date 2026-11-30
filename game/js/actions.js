@@ -125,7 +125,7 @@ TL.actions = (function () {
       var previous = turns.map(function (turn) { return me().first + ': ' + turn.user + '\n' + p.first + ': ' + turn.reply; }).join('\n');
       var era = TL.history && TL.history.eraName ? TL.history.eraName(S().year) : 'modern day';
       var context = 'Person: ' + p.first + ' is my ' + E.relWord(p) + ', age ' + p.age + ', gender ' + (p.gender === 'M' ? 'male' : 'female') + ', relationship score ' + p.rel + '/100. ' +
-        'Player: ' + me().first + ', age ' + me().age + '. Country: ' + S().country + '. Year: ' + S().year + ' (' + era + ').';
+        'Player: ' + me().first + ', age ' + me().age + '. Country: ' + E.countryName(S().country) + '. Year: ' + S().year + ' (' + era + ').';
       var prompt = context + '\n\n' + (previous ? 'Previous chat:\n' + previous + '\n\n' : '') +
         me().first + ': ' + message + '\nReply naturally as ' + p.first + ', keeping the conversation friendly and grounded in this life.';
       ui().toast('Generating…');
@@ -1388,7 +1388,7 @@ TL.actions = (function () {
     diaryInProgress = true;
     var logs = S().log || [], latest = logs[logs.length - 1] || { entries: [] };
     var logText = (latest.entries || []).map(function (entry) { return entry.t; }).join('\n').slice(0, 2500);
-    var prompt = 'Write a first-person diary entry of about 90 words, as ' + me().first + ' at age ' + me().age + ' in ' + S().country + ' during ' + S().year + '. ' +
+    var prompt = 'Write a first-person diary entry of about 90 words, as ' + me().first + ' at age ' + me().age + ' in ' + E.countryName(S().country) + ' during ' + S().year + '. ' +
       'Reflect only on this year\'s events and feelings; do not invent major life events.\n\nThis year\'s life log:\n' + logText;
     ui().toast('Generating…');
     TL.nano.ask(prompt, 160, function (entry) {

@@ -717,7 +717,7 @@ TL.ui = (function () {
     showDialog({ title: title, text: text, buttons: options.map(function (o) { return { label: o.label, fn: o.fn }; }).concat(options.length > 1 && !options.some(function (o) { return /^(cancel|not now)$/i.test(o.label); }) ? [{ label: 'Cancel', cls: 'ghost' }] : []) });
   }
   function safeChoose(title, text, options) {
-    showDialog({ title: title, text: TL.util.esc(String(text || '')), escapedText: true, buttons: options.map(function (o) { return { label: o.label, fn: o.fn }; }).concat(options.length > 1 && !options.some(function (o) { return /^(cancel|not now)$/i.test(o.label); }) ? [{ label: 'Cancel', cls: 'ghost' }] : []) });
+    showDialog({ title: title, text: TL.util.esc(String(text || '')), escapedText: true, buttons: options.map(function (o) { return { label: o.label, fn: o.fn }; }).concat(options.length > 1 && !options.some(function (o) { return /^(cancel|not now|done)$/i.test(o.label); }) ? [{ label: 'Cancel', cls: 'ghost' }] : []) });
   }
   function confirm(title, text, yes) {
     showDialog({ title: title, text: text, buttons: [{ label: 'Yes', cls: 'danger', fn: yes }, { label: 'No', cls: 'ghost' }] });
