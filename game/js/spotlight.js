@@ -207,7 +207,7 @@ TL.spotlight = (function () {
       if (canceled) chance *= 0.3;
       if (formats.length && U.chance(chance)) {
         var type = x.heat > 0 && formats.indexOf('sitdown') >= 0 ? 'sitdown' : U.pick(formats);
-        queue('spot_booking', { type: type, show: U.pick(shows(type)) });
+        queue('spot_booking', { type: type, show: U.pick(shows(type)), heat: type === 'sitdown' && x.heat > 0 });
       }
     }
     if (U.chance(0.35)) queue('spot_fan');
@@ -224,7 +224,8 @@ TL.spotlight = (function () {
   function def(id, build) { defs[id] = { id: id, scripted: true, w: 10, build: build }; }
   def('spot_booking', function (d) {
     var x = state();
-    if (!on() || !d || !d.type || !d.show || shows(d.type).indexOf(d.show) < 0 || eligibleTypes().indexOf(d.type) < 0) return null;
+    var allowed = d && (eligibleTypes().indexOf(d.type) >= 0 || (d.type === 'sitdown' && d.heat));
+    if (!on() || !d || !d.type || !d.show || shows(d.type).indexOf(d.show) < 0 || !allowed) return null;
     return { icon: '📺', title: 'A booking request', text: 'They\'d like me on ' + d.show + '. Do I say yes?', choices: [
       { label: 'Accept the booking', run: function () { x.booked = { type: d.type, show: d.show, y: S().year }; return good('I said yes to ' + d.show + '. It\'s on this year\'s calendar.'); } },
       { label: 'Decline', run: function () { var loss = d.type === 'sitdown' && x.heat > 0 ? 4 : 1; image(-loss); return bad('I passed on ' + d.show + '. I could use a quiet night.'); } }
