@@ -965,18 +965,6 @@ TL.events = (function () {
       { label: 'Track down the thief online', run: function () { if (U.chance(me().smarts / 150)) return good('I found the thief and the police arrested them!'); E.addMoney(-loss); return bad('I got nowhere and lost ' + E.fmt(loss) + '.'); } }
     ] };
   } });
-  def('deployment', { min: 18, max: 60, w: 10, cond: function () { return hasJob(['military']) && !S().job.mil; }, build: function () {
-    return { icon: '🎖️', title: 'Deployment', text: 'My unit is being deployed overseas.', choices: [
-      { label: 'Volunteer for the front line', run: function () {
-        var r = U.rand(1, 100), j = S().job;
-        if (r <= 15) { E.stat('health', -U.rand(20, 40)); E.addCondition(U.pick(['Broken Leg', 'Concussion'])); return bad('I was wounded in combat.'); }
-        if (r <= 55) { j.perf = Math.min(100, j.perf + 20); E.fame(3); return good('I was awarded a medal for bravery! 🎖️'); }
-        return 'I served with distinction and came home safe.';
-      } },
-      { label: 'Request a support role', run: function () { S().job.perf = Math.min(100, S().job.perf + 5); return 'I handled logistics for the deployment.'; } },
-      { label: 'Go AWOL', run: function () { E.karma(-5); E.fire('I deserted my unit.'); if (U.chance(0.5)) E.jail(U.rand(1, 3), 'Desertion'); return bad('I deserted.'); } }
-    ] };
-  } });
   def('pet_sick', { min: 6, max: 100, w: 4, cond: function () { return S().pets.length; }, build: function () {
     var pet = U.pick(S().pets), cost = E.$(U.pick([400, 1500, 4000]));
     return { icon: '🐾', title: 'Sick pet', text: 'My ' + pet.species.toLowerCase() + ' ' + pet.name + ' is very sick. Surgery costs ' + E.fmt(cost) + '.', choices: [

@@ -274,6 +274,7 @@ TL.acting = (function () {
   // Pay goes through my acting job (taxed with my salary) when acting is my job.
   function pay(base) {
     var x = st(), s = S(), amt = E.$(base);
+    amt = TL.stardom ? TL.stardom.payMult('acting', amt) : amt;
     if (x.agent) amt = Math.round(amt * 0.9);
     if (!s.job && me().age >= 18 && !s.edu && !s.prison && !s.retired) s.job = { career: 'actor', acting: true, fame: true, level: 0, perf: 60, years: 0, levelYears: 0, mult: 1, company: x.agent ? x.agent.name : 'Freelance', salary: 0, title: title() };
     if (hasJob()) { x.earn += amt; return; }
@@ -449,7 +450,8 @@ TL.acting = (function () {
       x = st();
       var items = [{ info: true, html: card(x) }], left = (x.agent ? 6 : 4) - count('ac_aud');
       if (x.retired) {
-        items.push({ icon: '🎬', label: 'Come out of retirement', onClick: function () { x.retired = null; done('I\'m back. Hollywood loves a comeback story. 🎬'); } });
+        items.push({ icon: '🎬', label: 'Come out of retirement', onClick: function () { x.retired = null; if (TL.stardom) x.rep = U.clamp(x.rep + TL.stardom.loyalty() / 20, 0, 100); done('I\'m back. Hollywood loves a comeback story. 🎬'); } });
+        if (TL.stardom && TL.stardom.open()) items.push({ icon: '⭐', label: 'Fame & business', sub: 'Burnout ' + Math.round(TL.stardom.st().burn) + ' · ' + TL.stardom.st().brands.length + ' brands', onClick: TL.stardom.menu });
         items.push({ icon: '🎞️', label: 'Filmography', sub: U.plural(x.credits.length, 'credit'), onClick: filmography });
         items.push({ icon: '🏆', label: 'Career highlights', onClick: highlights });
         return items;
@@ -478,6 +480,7 @@ TL.acting = (function () {
         x.sagas.forEach(function (g) { items.push({ icon: '🍿', label: '"' + g.name + '"', sub: U.plural(g.films.length, 'film') + ' · ' + sagaStatus(g), onClick: function () { sagaMenu(g); } }); });
         items.push({ section: 'History' });
       }
+      if (TL.stardom && TL.stardom.open()) items.push({ icon: '⭐', label: 'Fame & business', sub: 'Burnout ' + Math.round(TL.stardom.st().burn) + ' · ' + TL.stardom.st().brands.length + ' brands', onClick: TL.stardom.menu });
       items.push({ icon: '🎞️', label: 'Filmography', sub: U.plural(x.credits.length, 'credit'), onClick: filmography });
       items.push({ icon: '🏆', label: 'Career highlights', sub: 'Awards, box office and milestones', onClick: highlights });
       if (x.credits.length) items.push({ icon: '🌅', label: 'Retire from acting', danger: true, onClick: retire });
@@ -504,6 +507,7 @@ TL.acting = (function () {
       if (dd.length) rows.push({ icon: '🎬', label: 'Directed ' + U.plural(dd.length, 'film'), sub: 'Best reviewed: "' + dd.slice().sort(function (a, b) { return b.review - a.review; })[0].title + '"' + (x.dirNoms ? ' · ' + U.plural(x.dirNoms, 'Best Director nomination') : '') });
       if (x.walk) rows.push({ icon: '⭐', label: 'Star on the Hollywood Walk of Fame', sub: 'Unveiled in ' + x.walk });
       if (x.honorary) rows.push({ icon: '🏆', label: 'Honorary Academy Award', sub: 'For lifetime achievement, ' + x.honorary });
+      if (TL.stardom) rows = rows.concat(TL.stardom.rows('acting'));
       rows.push({ icon: '🎞️', label: U.plural(x.credits.length, 'credit'), sub: 'Range: ' + CRAFT.map(function (c) { return c[1] + ' ' + ca(x, c[0]); }).join(' · ') });
       return rows;
     });
@@ -636,7 +640,7 @@ TL.acting = (function () {
     var tc = typecast(x), again = collabs(x, r.director);
     var sg = r.saga ? saga(x, r.saga) : null, prev = sg && sg.films.length ? sg.films[sg.films.length - 1] : null;
     // Sequels tend to review a little worse than the film that earned them.
-    var q = x.skill * 0.35 + U.rand(5, 60) + fit(r) + (r.passion ? 12 : 0) + (r.franchise ? -8 : 0) + (prev ? -3 * sg.films.length + (r.legacy ? 6 : 0) : 0) + (x.press === s.year ? 4 : 0) + Math.min(4, again * 1.5) + (r.method ? 5 : 0) + (r.prep || 0) + (r.set || 0);
+    var q = x.skill * 0.35 + U.rand(5, 60) + fit(r) + (r.passion ? 12 : 0) + (r.franchise ? -8 : 0) + (prev ? -3 * sg.films.length + (r.legacy ? 6 : 0) : 0) + (x.press === s.year ? 4 : 0) + Math.min(4, again * 1.5) + (r.method ? 5 : 0) + (r.prep || 0) + (r.quality || 0) + (r.set || 0);
     if (r.directed) q += ((x.dirSkill || 40) - 50) / 3 + (r.part === 'Lead' ? -4 : 2) - (r.part === 'Director' ? fit(r) : 0);
     var review = U.clamp(Math.round(q), 4, 99);
     var credit = { year: s.year, title: r.title, kind: r.kind, part: r.part, studio: r.studio, review: review, genre: r.genre, director: r.director };
@@ -709,6 +713,7 @@ TL.acting = (function () {
     if (after) after();
     E.fame(Math.max(0, r.rep * review / 120 * (lead ? 1.4 : 1) - 1));
     x.credits.push(credit);
+    if (TL.stardom) TL.stardom.bump('loyal', credit.review >= 80 ? 5 : 2);
     if (credit.review > x.best) x.best = credit.review;
     return { credit: credit, review: review, lead: lead };
   }
@@ -738,9 +743,13 @@ TL.acting = (function () {
     // A season of my TV show airs; the network decides whether to renew it.
     if (x.series) {
       var sr = x.series; sr.seasons++;
+      var showCredit = x.credits.filter(function (c) { return c.kind === 'series' && c.title === sr.title; }).pop();
+      if (showCredit) showCredit.seasons = sr.seasons;
       var q = U.clamp(Math.round(x.skill * 0.35 + U.rand(5, 55) + (sr.quality || 0) * 0.15), 5, 99);
       sr.quality = q;
-      x.earn += Math.round(E.$(sr.pay * (1 + (sr.seasons - 1) * 0.15)) * (x.agent ? 0.9 : 1));
+      var seriesPay = E.$(sr.pay * (1 + (sr.seasons - 1) * 0.15));
+      seriesPay = TL.stardom ? TL.stardom.payMult('acting', seriesPay) : seriesPay;
+      x.earn += Math.round(seriesPay * (x.agent ? 0.9 : 1));
       var sdr = KINDS.series.parts[sr.part][3] * (q - 55) / 50 + 0.3;
       x.rep = U.clamp(x.rep + (sdr > 0 ? sdr * rise(x) : sdr), 0, 100);
       E.fame(Math.max(0, q / 25 - 1));
@@ -754,8 +763,9 @@ TL.acting = (function () {
     // Out of sight, out of mind.
     // Stars fade unless they keep landing hits; out of sight, out of mind.
     // Working actors only fade slowly; a year with nothing on screen hurts.
-    x.rep = Math.max(0, x.rep - (results.length || x.series ? x.rep / 45 : 0.3 + x.rep / 32));
-    if (!results.length && !x.series && !x.retired) x.rep = Math.max(0, x.rep - U.rand(1, 3));
+    var decay = TL.stardom ? TL.stardom.repDecayFactor() : 1;
+    x.rep = Math.max(0, x.rep - (results.length || x.series ? x.rep / 45 : (0.3 + x.rep / 32) * decay));
+    if (!results.length && !x.series && !x.retired) x.rep = Math.max(0, x.rep - U.rand(1, 3) * decay);
     if (me().age >= 60) x.rep = Math.max(0, x.rep - 1);
     var best = results.filter(function (r) { return r.credit.kind !== 'commercial'; }).sort(function (a, b) { return b.review - a.review; })[0];
     nominate(best, x);
@@ -796,6 +806,7 @@ TL.acting = (function () {
   function yearly() {
     var s = S();
     if (!s || s.dead || !s.acting || hasJob()) return;
+    if (TL.stardom && TL.stardom.onHiatus()) return;
     var x = st();
     if (!x.slate.length && !x.series) { sagaTick(x); if (x.rep > 0 && U.chance(0.5)) x.rep = Math.max(0, x.rep - 1); return; }
     var earned = year();
@@ -856,11 +867,11 @@ TL.acting = (function () {
     ] };
   } });
   def('ac_scandal', { build: function () {
-    var x = st(), what = U.pick(['an old tweet of mine resurfaced', 'I was photographed screaming at a waiter', 'a co-star said I was a nightmare on set', 'my messy breakup is all over the tabloids']);
+    var x = st(), what = U.pick(['an old tweet of mine resurfaced', 'I was photographed screaming at a waiter', 'a co-star said I was a nightmare on set', 'my messy breakup is all over the tabloids']), shield = TL.stardom ? TL.stardom.shield() : 1;
     return { icon: '📰', title: 'Tabloid scandal', text: 'The internet is furious: ' + what + '.', choices: [
-      { label: 'Post a sincere apology', run: function () { x.rep = Math.max(0, x.rep - 2); E.karma(2); return 'I apologized. Most people moved on.'; } },
-      { label: 'Deny everything', run: function () { if (U.chance(0.5)) return 'I denied it and the story died.'; x.rep = Math.max(0, x.rep - 8); E.stat('happy', -8); return bad('Receipts came out. My denial made it so much worse.'); } },
-      { label: 'Lean into it', run: function () { E.fame(4); x.rep = Math.max(0, x.rep - 4); return 'I leaned into the villain era. Everyone\'s talking about me, for better or worse.'; } }
+      { label: 'Post a sincere apology', run: function () { x.rep = Math.max(0, x.rep - 2 * shield); if (TL.stardom) TL.stardom.bump('loyal', -2 * shield); E.karma(2); return 'I apologized. Most people moved on.'; } },
+      { label: 'Deny everything', run: function () { if (U.chance(0.5)) return 'I denied it and the story died.'; x.rep = Math.max(0, x.rep - 8 * shield); if (TL.stardom) TL.stardom.bump('loyal', -6 * shield); E.stat('happy', -8 * shield); return bad('Receipts came out. My denial made it so much worse.'); } },
+      { label: 'Lean into it', run: function () { E.fame(4); x.rep = Math.max(0, x.rep - 4 * shield); if (TL.stardom) TL.stardom.bump('loyal', -4 * shield); return 'I leaned into the villain era. Everyone\'s talking about me, for better or worse.'; } }
     ] };
   } });
 
@@ -911,5 +922,10 @@ TL.acting = (function () {
   }
   // A won acting award counts toward my record (called from the award event).
   function onAward(name) { var x = S().acting; if (x && /Academy|Emmy|Golden Globe|Tony/.test(name)) { x.wins++; x.rep = Math.min(100, x.rep + 6); var c = x.credits.filter(function (r) { return r.nom; }).pop(); if (c) c.award = name; } }
-  return { menu: menu, year: year, yearly: yearly, summary: summary, aboutRow: aboutRow, title: title, onAward: onAward, st: st, KINDS: KINDS, COSTARS: COSTARS, TALK: TALK };
+  return {
+    menu: menu, year: year, yearly: yearly, summary: summary, aboutRow: aboutRow, title: title,
+    onAward: onAward, st: st, KINDS: KINDS, COSTARS: COSTARS, TALK: TALK, payTo: pay,
+    comedy: function () { var x = st(); return x ? ca(x, 'com') : 50; },
+    addProject: function (c) { var x = st(); if (!x || !c) return false; x.slate.push(c); if (c.pay) pay(c.pay); return true; }
+  };
 })();

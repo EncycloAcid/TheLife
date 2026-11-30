@@ -686,6 +686,7 @@ TL.features = (function () {
     if (TL.creator) TL.creator.yearly();
     if (TL.acting) TL.acting.yearly();
     if (TL.music) TL.music.yearly();
+    if (TL.stardom) TL.stardom.yearly();
     if (TL.pro) TL.pro.yearly();
   }
   // Called by continueAs after the heir's new life exists.

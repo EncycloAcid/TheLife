@@ -183,6 +183,10 @@ TL.engine = (function () {
     for (var i = 0; i < 6 && !lastName && last === first; i++) last = U.pick(c.last); // no "Carter Carter"
     return { first: first, last: last };
   }
+  function defaultInterest(gender) {
+    var r = Math.random();
+    return r < 0.04 ? gender : r < 0.07 ? 'A' : (gender === 'M' ? 'F' : 'M');
+  }
   function npcJob(age) {
     if (TL.S && country().ancient && TL.ancient) return TL.ancient.npcJob(age);
     if (age < 5) return 'Toddler';
@@ -270,7 +274,7 @@ TL.engine = (function () {
       me: {
         first: opts.first || nm.first, last: nm.last, gender: gender, age: 0, month: month, day: day, zodiac: zodiac,
         happy: U.rand(60, 100), health: U.rand(70, 100), smarts: U.rand(5, 100), looks: U.rand(5, 100),
-        athl: U.rand(5, 60), interest: opts.interest || (gender === 'M' ? 'F' : 'M')
+        athl: U.rand(5, 60), interest: opts.interest || defaultInterest(gender)
       },
       money: 0, studentDebt: 0, fame: 0, followers: 0, karma: 50,
       people: [], log: [], degrees: [], conditions: [], assets: [], pets: [],
@@ -1841,7 +1845,7 @@ TL.engine = (function () {
       country: s.country, gen: gen, year: s.year - c.age,
       legacy: {
         people: newPeople, money: inheritance,
-        me: { first: c.first, last: c.last, gender: c.gender, age: c.age, happy: c.happy, health: c.health, smarts: c.smarts, looks: c.looks, athl: U.rand(20, 70), interest: c.gender === 'M' ? 'F' : 'M' },
+        me: { first: c.first, last: c.last, gender: c.gender, age: c.age, happy: c.happy, health: c.health, smarts: c.smarts, looks: c.looks, athl: U.rand(20, 70), interest: c.interest || defaultInterest(c.gender) },
         ach: s.ach.slice()
       }
     });

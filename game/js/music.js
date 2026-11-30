@@ -98,6 +98,7 @@ TL.music = (function () {
   // Pay goes through my music job (taxed) when music is my job.
   function pay(base) {
     var x = st(), s = S(), amt = E.$(base);
+    amt = TL.stardom ? TL.stardom.payMult('music', amt) : amt;
     if (amt <= 0) return 0;
     if (!s.job && me().age >= 18 && !s.edu && !s.prison && !s.retired) s.job = { career: 'musician', music: true, fame: true, level: 0, perf: 60, years: 0, levelYears: 0, mult: 1, company: x.label ? x.label.name : 'Independent', salary: 0, title: title() };
     if (hasJob()) { x.earn += amt; return amt; }
@@ -105,6 +106,7 @@ TL.music = (function () {
     return amt;
   }
   function addFans(x, n) { x.fans = Math.max(0, Math.round(x.fans + n)); if (S().social && S().social.platform) S().followers += Math.round(Math.max(0, n) * 0.1); }
+  function addFanCount(n) { var x = st(); if (x) addFans(x, n); }
 
   // ------------------------------------------------------------ start
   function start() {
@@ -198,6 +200,7 @@ TL.music = (function () {
     var rec = { title: song.title, year: S().year, q: song.q, h: q, streams: r.n, peak: peak, kind: 'single' };
     if (bonus >= 6) rec.video = true;
     if (peak) { rec.weeks = U.clamp(Math.round((101 - peak) / 5 + (q - 55) / 3 + U.rand(0, 8)), 1, 70); if (peak === 1) rec.top = U.clamp(Math.round(r.n / 1.5e8 * U.randf(0.6, 1.6)), 1, 16); }
+    if (TL.stardom) TL.stardom.bump('loyal', peak && peak <= 10 ? 6 : 2);
     if (x.firstRel == null) x.firstRel = S().year;
     x.songs.push(rec); grow(x, 0.8); // putting music out teaches you
     var c = cert(r.n / 150);
@@ -262,10 +265,11 @@ TL.music = (function () {
     var gain = week * U.randf(2.5, 6) * (review / 70) / (1 + x.fans / 6e6) * early(x);
     addFans(x, gain); x.streams += streams; x.released++;
     var title = U.chance(0.4) ? tracks[0].title : U.pick(W1) + ' ' + U.pick(W2);
-    var rec = { title: title, year: s.year, kind: lp ? 'album' : 'EP', review: review, week: week, peak: peak, units: total, how: o.how };
+    var rec = { title: title, year: s.year, kind: lp ? 'album' : 'EP', review: review, week: week, peak: peak, units: total, how: o.how, label: x.label ? x.label.name : null };
     if (feat) { rec.feat = feat; (x.collabs = x.collabs || []).push(feat); }
     var c = cert(total); if (c) rec.cert = c;
     x.albums.push(rec);
+    if (TL.stardom) TL.stardom.bump('loyal', 4);
     var earned = royalties(x, streams) + Math.round(total * 0.15 * 10 * (x.label ? x.label.rate : 0.85));
     pay(earned);
     var fulfilled = false;
@@ -333,6 +337,7 @@ TL.music = (function () {
   function gig(g) {
     var x = st();
     if (count('mu_gig_' + g[0])) return done(nope('I already did that this year.'));
+    if (TL.stardom && !TL.stardom.allowGig(g[0])) return done(nope('My residency requires me to focus on arena-size shows.'));
     if (x.fans < g[3]) return done(nope('I need about ' + big(g[3]) + ' fans to book that.'));
     var tour = g[0] !== 'openmic' && g[0] !== 'local';
     if (tour && count('mu_tour')) return done(nope('I can only fit one tour into a year.'));
@@ -429,7 +434,8 @@ TL.music = (function () {
       x = st();
       var items = [{ info: true, html: card(x) }];
       if (x.retired) {
-        items.push({ icon: '🎤', label: 'Come out of retirement', onClick: function () { x.retired = null; done('The comeback tour starts now. 🎤'); } });
+        items.push({ icon: '🎤', label: 'Come out of retirement', onClick: function () { x.retired = null; if (TL.stardom) addFans(x, x.fans * TL.stardom.comebackFans()); done('The comeback tour starts now. 🎤'); } });
+        if (TL.stardom && TL.stardom.open()) items.push({ icon: '⭐', label: 'Fame & business', sub: 'Burnout ' + Math.round(TL.stardom.st().burn) + ' · ' + TL.stardom.st().brands.length + ' brands', onClick: TL.stardom.menu });
         items.push({ icon: '💿', label: 'Discography', onClick: discography });
         items.push({ icon: '🏆', label: 'Career highlights', onClick: highlights });
         return items;
@@ -442,11 +448,12 @@ TL.music = (function () {
       var ol = online();
       items.push({ icon: ol[0], label: ol[1], sub: x.vault.length ? 'Free · could get noticed' : 'Write a song first', disabled: !x.vault.length || count('mu_online') > 0, onClick: postOnline });
       items.push({ section: 'Live' });
-      GIGS.forEach(function (g) { if (x.fans >= g[3] * 0.3 || g[0] === 'openmic') items.push({ icon: g[1], label: g[2], sub: x.fans < g[3] ? 'Needs ' + big(g[3]) + ' fans' : '', disabled: x.fans < g[3] || count('mu_gig_' + g[0]) > 0 || (g[0] !== 'openmic' && g[0] !== 'local' && count('mu_tour') > 0), onClick: function () { gig(g); } }); });
+      GIGS.forEach(function (g) { if ((x.fans >= g[3] * 0.3 || g[0] === 'openmic') && (!TL.stardom || TL.stardom.allowGig(g[0]))) items.push({ icon: g[1], label: g[2], sub: x.fans < g[3] ? 'Needs ' + big(g[3]) + ' fans' : '', disabled: x.fans < g[3] || count('mu_gig_' + g[0]) > 0 || (g[0] !== 'openmic' && g[0] !== 'local' && count('mu_tour') > 0), onClick: function () { gig(g); } }); });
       items.push({ section: 'Career' });
       LESSONS.forEach(function (l) { if (me().age >= l[4]) items.push({ icon: l[1], label: l[2], sub: craftName(x, l[6]) + ' ' + ca(x, l[6]), right: E.fmt(E.$(l[3])), disabled: count('mu_' + l[0]) > 0, onClick: function () { lesson(l); } }); });
       if (me().age >= 16) items.push({ icon: '📝', label: x.label ? 'Shop for a bigger deal' : 'Shop my demo to labels', disabled: count('mu_shop') > 0, onClick: shopLabels });
       if (x.label) items.push({ icon: '🔓', label: 'Leave ' + x.label.name, sub: x.label.owed ? 'Owe ' + U.plural(x.label.owed, 'album') : 'Contract complete', onClick: goIndie });
+      if (TL.stardom && TL.stardom.open()) items.push({ icon: '⭐', label: 'Fame & business', sub: 'Burnout ' + Math.round(TL.stardom.st().burn) + ' · ' + TL.stardom.st().brands.length + ' brands', onClick: TL.stardom.menu });
       items.push({ icon: '💿', label: 'Discography', sub: U.plural(x.albums.length, 'project') + ' · ' + U.plural(x.songs.length, 'single'), onClick: discography });
       items.push({ icon: '🏆', label: 'Career highlights', sub: 'Hits, awards and milestones', onClick: highlights });
       if (x.released) items.push({ icon: '🌅', label: 'Retire from music', danger: true, onClick: retire });
@@ -481,6 +488,7 @@ TL.music = (function () {
       if (x.syncs) rows.push({ icon: '📺', label: U.plural(x.syncs.length, 'song placement'), sub: x.syncs.join(', ') });
       rows.push({ icon: '🎵', label: big(x.streams) + ' career streams', sub: big(x.fans) + ' fans · ' + U.plural(x.released, 'release') });
       if (x.rrhof) rows.push({ icon: '🎸', label: 'Rock and Roll Hall of Fame', sub: 'Inducted in ' + x.rrhof });
+      if (TL.stardom) rows = rows.concat(TL.stardom.rows('music'));
       return rows;
     });
   }
@@ -496,7 +504,7 @@ TL.music = (function () {
     // Fans drift away if I go quiet.
     // (yearActs are already reset when the year turns, so use the last active year.)
     var active = x.lastActive != null && x.lastActive >= s.year - 1;
-    x.fans = Math.round(x.fans * (active ? U.randf(0.95, 0.99) : U.randf(0.82, 0.9)));
+    if (!TL.stardom || !TL.stardom.onHiatus()) x.fans = TL.stardom ? TL.stardom.fanDecay(x, active) : Math.round(x.fans * (active ? U.randf(0.95, 0.99) : U.randf(0.82, 0.9)));
     x.buzz = Math.round((x.buzz || 0) * (active ? 0.6 : 0.3));
     if (active) grow(x, 1); // a working musician gets better just by doing it
     // Grammys: a great project this year (or a monster single) can be nominated.
@@ -521,13 +529,13 @@ TL.music = (function () {
     }
     // Life on the road and in the industry.
     if (!s.prison && !x.retired) {
-      if (x.songs.length && x.fans >= 2000 && U.chance(0.08)) s.pending.push({ id: 'mu_sync', data: {} });
+      if (x.songs.length && x.fans >= 2000 && U.chance(TL.stardom ? TL.stardom.chance(0.08) : 0.08)) s.pending.push({ id: 'mu_sync', data: {} });
       var gem = x.songs.filter(function (q) { return q.year >= s.year - 2 && hookOf(q) >= 75; })[0];
-      if (gem && !x.label && x.fans < 80000 && me().age >= 15 && U.chance(0.18)) s.pending.push({ id: 'mu_discovered', data: { title: gem.title } });
-      if (x.fans >= 2e4 && x.fans < 2e6 && U.chance(0.15)) s.pending.push({ id: 'mu_opener', data: {} });
-      if (x.fans >= 2e5 && U.chance(0.12)) s.pending.push({ id: 'mu_festival', data: {} });
-      else if (x.fans >= 5e4 && U.chance(0.07)) s.pending.push({ id: 'mu_beef', data: {} });
-      else if (x.vault.length >= 3 && x.fans >= 1e5 && U.chance(0.05)) s.pending.push({ id: 'mu_leak', data: {} });
+      if (gem && !x.label && x.fans < 80000 && me().age >= 15 && U.chance(TL.stardom ? TL.stardom.chance(0.18) : 0.18)) s.pending.push({ id: 'mu_discovered', data: { title: gem.title } });
+      if (x.fans >= 2e4 && x.fans < 2e6 && U.chance(TL.stardom ? TL.stardom.chance(0.15) : 0.15)) s.pending.push({ id: 'mu_opener', data: {} });
+      if (x.fans >= 2e5 && U.chance(TL.stardom ? TL.stardom.chance(0.12) : 0.12)) s.pending.push({ id: 'mu_festival', data: {} });
+      else if (x.fans >= 5e4 && U.chance(TL.stardom ? TL.stardom.chance(0.07) : 0.07)) s.pending.push({ id: 'mu_beef', data: {} });
+      else if (x.vault.length >= 3 && x.fans >= 1e5 && U.chance(TL.stardom ? TL.stardom.chance(0.05) : 0.05)) s.pending.push({ id: 'mu_leak', data: {} });
     }
     if (x.fans >= 1e7) E.achieve('famous');
     if (s.fame < tierFame(x.fans)) E.fame((tierFame(x.fans) - s.fame) / 4);
@@ -540,8 +548,9 @@ TL.music = (function () {
   function yearly() {
     var s = S();
     if (!s || s.dead || !s.music || hasJob()) return;
+    if (TL.stardom && TL.stardom.onHiatus()) return;
     var earned = year();
-    var xm = st(); if (xm && !xm.retired && xm.fans >= 3e5 && U.chance(0.18 + Math.min(0.2, xm.fans / 5e7))) s.pending.push({ id: 'mu_collab', data: {} });
+    var xm = st(); if (xm && !xm.retired && xm.fans >= 3e5 && U.chance(TL.stardom ? TL.stardom.chance(0.18 + Math.min(0.2, xm.fans / 5e7)) : 0.18 + Math.min(0.2, xm.fans / 5e7))) s.pending.push({ id: 'mu_collab', data: {} });
     if (earned) { E.addMoney(Math.round(earned * 0.75)); E.log('🎵 Music income: ' + E.fmt(Math.round(earned * 0.75)), 'money'); }
   }
   function onAward(name, cat) {
@@ -559,17 +568,17 @@ TL.music = (function () {
     ] };
   } });
   def('mu_beef', { cond: function () { return !!st(); }, build: function () {
-    var x = st(), rival = U.pick(['a rival ' + GENRES[x.genre].noun[0].toLowerCase(), 'an old collaborator', 'a chart rival']);
+    var x = st(), rival = U.pick(['a rival ' + GENRES[x.genre].noun[0].toLowerCase(), 'an old collaborator', 'a chart rival']), shield = TL.stardom ? TL.stardom.shield() : 1;
     return { icon: '🥊', title: 'Beef', text: rival.charAt(0).toUpperCase() + rival.slice(1) + ' took shots at me in a new song.', choices: [
-      { label: 'Drop a diss track', run: function () { var w = U.chance(0.45 + (x.skill - 60) / 100); if (w) { addFans(x, x.fans * 0.15); return good('My diss track was brutal. The internet declared me the winner. 🔥'); } addFans(x, -x.fans * 0.05); E.stat('happy', -8); return bad('My diss track flopped. I got roasted worse.'); } },
-      { label: 'Take the high road', run: function () { E.karma(3); return 'I stayed above it. Some fans called me soft; most respected it.'; } }
+      { label: 'Drop a diss track', run: function () { var w = U.chance(0.45 + (x.skill - 60) / 100); if (w) { addFans(x, x.fans * 0.15); if (TL.stardom) TL.stardom.bump('loyal', 3); return good('My diss track was brutal. The internet declared me the winner. 🔥'); } addFans(x, -x.fans * 0.05 * shield); if (TL.stardom) TL.stardom.bump('loyal', -5 * shield); E.stat('happy', -8 * shield); return bad('My diss track flopped. I got roasted worse.'); } },
+      { label: 'Take the high road', run: function () { E.karma(3); if (TL.stardom) TL.stardom.bump('loyal', 2); return 'I stayed above it. Some fans called me soft; most respected it.'; } }
     ] };
   } });
   def('mu_leak', { cond: function () { var x = st(); return !!(x && x.vault && x.vault.length); }, build: function () {
-    var x = st();
+    var x = st(), shield = TL.stardom ? TL.stardom.shield() : 1;
     return { icon: '💧', title: 'Leak', text: 'Some of my unreleased songs leaked online.', choices: [
-      { label: 'Release them officially', run: function () { var lost = x.vault.splice(0, 2); lost.forEach(function (sg) { x.songs.push({ title: sg.title, year: S().year, q: sg.q, streams: Math.round(x.fans * 2), peak: 0, kind: 'single' }); }); addFans(x, x.fans * 0.03); return 'I put the leaked songs out officially. Fans loved getting them early.'; } },
-      { label: 'Scrap them and write new ones', run: function () { x.vault.splice(0, 2); E.stat('happy', -6); return bad('I scrapped the leaked songs. Back to the studio.'); } }
+      { label: 'Release them officially', run: function () { var lost = x.vault.splice(0, 2); lost.forEach(function (sg) { x.songs.push({ title: sg.title, year: S().year, q: sg.q, streams: Math.round(x.fans * 2), peak: 0, kind: 'single' }); }); addFans(x, x.fans * 0.03); if (TL.stardom) TL.stardom.bump('loyal', 2); return 'I put the leaked songs out officially. Fans loved getting them early.'; } },
+      { label: 'Scrap them and write new ones', run: function () { x.vault.splice(0, 2); addFans(x, -x.fans * 0.03 * shield); if (TL.stardom) TL.stardom.bump('loyal', -4 * shield); E.stat('happy', -6 * shield); return bad('I scrapped the leaked songs. Back to the studio.'); } }
     ] };
   } });
   def('mu_sync', { cond: function () { var x = st(); return !!(x && x.songs.length && !x.retired); }, build: function () {
@@ -621,7 +630,26 @@ TL.music = (function () {
     ] };
   } });
 
+  function reRecord(old) {
+    var x = st(), s = S();
+    if (!x || x.label || s.year < 2005 || !old || !old.label || old.rerec || x.albums.indexOf(old) < 0) return false;
+    var loyal = TL.stardom ? TL.stardom.loyalty() : 50;
+    var units = Math.round(old.units * (0.3 + loyal / 100) * U.randf(0.6, 1.2));
+    var streams = units * 1500, rec = {
+      title: old.title + ' (' + x.name + '\'s Version)', kind: 'album', year: s.year,
+      review: U.clamp(old.review + U.rand(-5, 8), 1, 100), units: units,
+      streams: streams, rerec: true, label: null, peak: 0
+    };
+    old.rerec = true; x.albums.push(rec); x.streams += streams; x.released++;
+    x.lastActive = s.year;
+    pay(royalties(x, streams) + Math.round(units * 0.15 * 10 * 0.85));
+    return true;
+  }
   function summary() { var x = S().music; return x ? x.name + ' · ' + big(x.fans) + ' fans' : 'Write songs, play shows, get signed'; }
   function aboutRow() { var x = S().music; if (!x || !x.released) return null; return ['🎵 Music', '"' + x.name + '" · ' + title() + ' · ' + big(x.fans) + ' fans' + (x.wins ? ' · ' + U.plural(x.wins, 'Grammy') : '')]; }
-  return { menu: menu, year: year, yearly: yearly, title: title, summary: summary, aboutRow: aboutRow, onAward: onAward, st: st, migrate: migrate };
+  return {
+    menu: menu, year: year, yearly: yearly, title: title, summary: summary, aboutRow: aboutRow,
+    onAward: onAward, st: st, migrate: migrate, addFans: addFanCount, pay: pay, reRecord: reRecord,
+    perf: function () { var x = st(); return x ? ca(x, 'sta') : 50; }
+  };
 })();
