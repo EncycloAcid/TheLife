@@ -268,7 +268,12 @@ class NanoBridge(
     private fun chooseSelectedOption(): ModelOption {
         val savedId = preferences.getString("model", null)
         val saved = options.firstOrNull { it.id == savedId }
-        if (saved != null) return saved
+        if (saved != null && (
+                saved.status == "available" ||
+                    saved.status == "downloadable" ||
+                    saved.status == "downloading"
+            )
+        ) return saved
         return options.firstOrNull { it.status == "available" }
             ?: options.firstOrNull { it.status == "downloadable" || it.status == "downloading" }
             ?: options.first { it.id == "stable_full" }

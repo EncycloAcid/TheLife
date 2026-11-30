@@ -227,7 +227,14 @@ TL.ui = (function () {
                 var info = model.model || (model.status === 'error' ? model.error : '');
                 return {
                   label: model.label + ' — ' + statusLabel(model.status) + (info ? ' (' + info + ')' : ''),
-                  fn: function () { TL.nano.select(model.id); renderSheet(); }
+                  fn: function () {
+                    if (model.status === 'unsupported') {
+                      toast('That model isn\'t available on this phone');
+                      return;
+                    }
+                    TL.nano.select(model.id);
+                    renderSheet();
+                  }
                 };
               }));
             }
