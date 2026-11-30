@@ -306,8 +306,8 @@ TL.spotlight = (function () {
     return U.shuffle(out);
   }
   function questionFor(topic, type, show) {
-    var s = S(), partner = E.partner(), rival = TL.stardom && TL.stardom.st ? TL.stardom.st() : null;
-    var work = latestWork(), house = richestHouse();
+    var partner = E.partner(), rival = TL.stardom && TL.stardom.st ? TL.stardom.st() : null;
+    var work = latestWork(), house = richestHouse(), home = house && house.name ? house.name : 'my place';
     var qs = {
       work: ['You just made ' + work + '. What did it teach you?', 'Everyone\'s talking about ' + work + '. What did they miss?', 'Which bit of ' + work + ' feels most like you?'],
       love: partner && partner.celeb
@@ -317,12 +317,13 @@ TL.spotlight = (function () {
           : ['Are you seeing anyone? How\'s dating with cameras around?', 'Does getting recognized make it harder to meet someone?', 'What do you look for when the cameras are off?'],
       rival: ['Your rival ' + (rival && rival.rival ? rival.rival.name : 'has been everywhere') + ' had a big year. What\'s your read?', 'You and ' + (rival && rival.rival ? rival.rival.name : 'your competition') + ' keep getting compared. Fair?', 'What do you admire about ' + (rival && rival.rival ? rival.rival.name : 'the people you compete with') + '?'],
       headlines: ['The headlines have been rough. What do you wish people knew?', 'Everyone\'s talking about this. Is there context missing?', 'When a story outruns the facts, how do you handle it?'],
-      money: ['That ' + house.name + ' is quite a place. Has success changed how you see home?', 'You own ' + house.name + '. What still feels normal about it?', 'What\'s the best part of having a place like ' + house.name + '?'],
       childhood: ['What were you like before everyone knew your name?', 'What would younger you say about all this?', 'Who first told you you could do it?'],
       future: ['What\'s next for you?', 'What would make the next chapter feel worth it?', 'Where do you hope to be five years from now?'],
       rapid: ['Rapid-fire: what\'s one thing you never travel without?', 'Quick one: early bird or night owl?', 'No thinking: what song gets you moving?'],
       politics: ['Do you feel pressure to speak up about politics?', 'The audience wants your take on the election. What\'s your read?', 'When should a public figure use their platform?']
     };
+    if (house) qs.money = ['That ' + home + ' is quite a place. Has success changed how you see home?', 'You own ' + home + '. What still feels normal about it?', 'What\'s the best part of having a place like ' + home + '?'];
+    if (!house && topic === 'money') topic = 'future';
     return { text: U.pick(qs[topic] || qs.rapid), hostile: (topic === 'headlines' || topic === 'politics') && (type === 'sitdown' || type === 'podcast'), topic: topic, show: show };
   }
   function answerText(topic, style) {
