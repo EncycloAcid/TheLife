@@ -3,3 +3,5 @@
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }
+-keep class com.thelife.game.NanoBridge { *; }
+-keep class com.google.mlkit.genai.prompt.** { *; }

@@ -16,7 +16,9 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.webkit.WebViewAssetLoader
+import kotlinx.coroutines.launch
 
 /**
  * Hosts the TheLife web game (packaged in assets) in a full-screen WebView.
@@ -26,6 +28,7 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var webView: WebView
     private lateinit var root: FrameLayout
+    private lateinit var nanoBridge: NanoBridge
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -60,6 +63,8 @@ class MainActivity : ComponentActivity() {
             // Lets the game recolour the system-bar areas to match its theme.
             addJavascriptInterface(SystemBarsBridge(), "TheLifeAndroid")
         }
+        nanoBridge = NanoBridge(this, webView)
+        webView.addJavascriptInterface(nanoBridge, "TheLifeNano")
         // A WebView ignores its own padding (its page still draws edge to edge),
         // so it sits inside a container that absorbs the system-bar insets. The
         // container is painted the game's background colour so the bars blend in.
@@ -87,6 +92,7 @@ class MainActivity : ComponentActivity() {
         } else {
             webView.loadUrl(GAME_URL)
         }
+        lifecycleScope.launch { nanoBridge.checkAll() }
 
         // Route the system back gesture through the game's own navigation first.
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -139,6 +145,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         webView.onResume()
+        lifecycleScope.launch { nanoBridge.checkAll() }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

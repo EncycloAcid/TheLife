@@ -187,9 +187,66 @@ TL.ui = (function () {
     } catch (e) { }
   }
   function settingsMenu() {
+    var nanoBridge = TL.nano && TL.nano.bridge ? TL.nano.bridge() : null;
+    if (nanoBridge && TL.nano && typeof TL.nano.recheck === 'function') TL.nano.recheck();
     menu('Settings', function () {
       var g = E.loadGlobal(), st = g.settings || {}, size = st.textSize || 16, theme = st.theme || 'system';
       function set(key, val) { g.settings = g.settings || {}; g.settings[key] = val; E.saveGlobal(g); applySettings(); renderSheet(); }
+      var nanoRows = [];
+      if (nanoBridge) {
+        var nanoStatus = TL.nano.status(), models = TL.nano.models(), selectedModel = null;
+        models.forEach(function (model) { if (model.selected) selectedModel = model; });
+        selectedModel = selectedModel || models[0] || null;
+        function statusLabel(status) {
+          if (status === 'available') return 'Available';
+          if (status === 'downloading') return 'Downloading…';
+          if (status === 'downloadable') return 'Download needed';
+          if (status === 'unsupported') return 'Not available on this phone';
+          if (status === 'error') return 'Couldn\'t check';
+          return 'Checking…';
+        }
+        function statusIcon(status) {
+          if (status === 'available') return '✅';
+          if (status === 'downloadable') return '⬇️';
+          if (status === 'unsupported') return 'ℹ️';
+          if (status === 'error') return '⚠️';
+          return '⏳';
+        }
+        var selectedLabel = selectedModel ? selectedModel.label : 'Gemini Nano';
+        var detail = '';
+        if (nanoStatus === 'error') detail = TL.nano.lastError() || (selectedModel && selectedModel.error) || '';
+        else if (selectedModel && selectedModel.model) detail = selectedModel.model;
+        else if (selectedModel && selectedModel.error) detail = selectedModel.error;
+        nanoRows.push({ section: 'On-device AI' });
+        nanoRows.push({ icon: statusIcon(nanoStatus), label: statusLabel(nanoStatus), sub: selectedLabel + (detail ? ' · ' + detail : '') });
+        if (models.length) {
+          nanoRows.push({
+            icon: '🧠', label: 'Model', sub: selectedLabel,
+            onClick: function () {
+              choose('Gemini Nano model', 'Choose which on-device model to use.', models.map(function (model) {
+                var info = model.model || (model.status === 'error' ? model.error : '');
+                return {
+                  label: model.label + ' — ' + statusLabel(model.status) + (info ? ' (' + info + ')' : ''),
+                  fn: function () {
+                    if (model.status === 'unsupported') {
+                      toast('That model isn\'t available on this phone');
+                      return;
+                    }
+                    TL.nano.select(model.id);
+                    renderSheet();
+                  }
+                };
+              }));
+            }
+          });
+        }
+        if (nanoStatus === 'available') {
+          nanoRows.push({ icon: '✨', label: 'Use Gemini Nano', sub: 'Generate replies on this device', toggle: st.ai !== false, onClick: function () { set('ai', st.ai === false); } });
+        } else if (nanoStatus === 'downloadable') {
+          nanoRows.push({ icon: '⬇️', label: 'Download Gemini Nano', sub: 'Download ' + selectedLabel, onClick: function () { try { nanoBridge.download(); } catch (e) { } renderSheet(); } });
+        }
+        nanoRows.push({ icon: '🔄', label: 'Check again', sub: 'Refresh model availability', onClick: function () { TL.nano.recheck(); toast('Checking Gemini Nano…'); } });
+      }
       return [{ section: 'Theme' }].concat(THEMES.map(function (t) {
         return { icon: t[2], label: t[1], radio: t[0] === theme, onClick: function () { set('theme', t[0]); } };
       }), [{ section: 'Design' }], DESIGNS.map(function (d) {
@@ -198,7 +255,7 @@ TL.ui = (function () {
         return { icon: '<i class="swatch" style="background:' + tone(c[2], 0.15, isDark() ? 80 : 40) + '"></i>', label: c[1], radio: c[0] === (st.color || 'violet'), onClick: function () { set('color', c[0]); } };
       }), [{ section: 'Text size' }], TEXT_SIZES.map(function (t) {
         return { icon: '<b style="font-size:' + (t[1] - 3) + 'px">Aa</b>', label: t[0], radio: t[1] === size, onClick: function () { set('textSize', t[1]); } };
-      }), [{ section: 'Feel' }, { icon: '📳', label: 'Haptics', sub: 'A light buzz when you age up and choose', toggle: st.haptics !== false, onClick: function () { set('haptics', st.haptics === false); haptic(); } }], [{ section: 'Data' }, { icon: '🗑️', label: 'Delete all data', sub: 'Lives, achievements and the graveyard', danger: true, onClick: function () {
+      }), nanoRows, [{ section: 'Feel' }, { icon: '📳', label: 'Haptics', sub: 'A light buzz when you age up and choose', toggle: st.haptics !== false, onClick: function () { set('haptics', st.haptics === false); haptic(); } }], [{ section: 'Data' }, { icon: '🗑️', label: 'Delete all data', sub: 'Lives, achievements and the graveyard', danger: true, onClick: function () {
         confirm('Delete everything?', 'All saved lives, achievements and the graveyard will be permanently erased. Make a backup first if you want to keep them.', function () {
           closeAll(); E.wipeAll(); home(); alert('', 'All data deleted.', '');
         });
@@ -493,6 +550,7 @@ TL.ui = (function () {
     if (sheets.length) renderSheet();
     scrollLog();
   }
+  function refreshSheet() { if (sheets.length) renderSheet(); }
   function moreStats() {
     var s = S(), m = s.me, deg = E.highestDegree();
     var rows = [
@@ -661,14 +719,16 @@ TL.ui = (function () {
     $('#d-title').textContent = title;
     $('#d-title').style.display = title ? '' : 'none';
     var t = $('#d-text');
-    t.textContent = String(cfg.text || '').replace(/([^.])\.\.(?!\.)/g, '$1.'); // "Corner Co.. Is this it?" -> one period, like the log
+    var dialogText = String(cfg.text || '').replace(/([^.])\.\.(?!\.)/g, '$1.'); // "Corner Co.. Is this it?" -> one period, like the log
+    if (cfg.escapedText) t.innerHTML = dialogText.replace(/\n/g, '<br>');
+    else t.textContent = dialogText;
     t.className = 'd-text ' + (cfg.cls || '');
     var area = $('#d-area');
     area.style.display = cfg.area != null ? '' : 'none';
     if (cfg.area != null) { area.value = cfg.area; area.readOnly = !!cfg.area; }
     var inp = $('#d-input');
     inp.style.display = cfg.input != null ? '' : 'none';
-    if (cfg.input != null) inp.value = cfg.input;
+    if (cfg.input != null) { inp.value = cfg.input; inp.maxLength = cfg.maxLength || 40; }
     var bx = $('#d-buttons');
     bx.innerHTML = '';
     cfg.buttons.forEach(function (b) {
@@ -690,14 +750,20 @@ TL.ui = (function () {
   function alert(title, text, c, cb) {
     showDialog({ title: title, text: text, cls: c, buttons: [{ label: 'OK', cls: 'primary', fn: cb }] });
   }
+  function safeAlert(title, text, c, cb) {
+    showDialog({ title: title, text: TL.util.esc(String(text || '')), escapedText: true, cls: c, buttons: [{ label: 'OK', cls: 'primary', fn: cb }] });
+  }
   function choose(title, text, options) {
     showDialog({ title: title, text: text, buttons: options.map(function (o) { return { label: o.label, fn: o.fn }; }).concat(options.length > 1 && !options.some(function (o) { return /^(cancel|not now)$/i.test(o.label); }) ? [{ label: 'Cancel', cls: 'ghost' }] : []) });
+  }
+  function safeChoose(title, text, options) {
+    showDialog({ title: title, text: TL.util.esc(String(text || '')), escapedText: true, buttons: options.map(function (o) { return { label: o.label, fn: o.fn }; }).concat(options.length > 1 && !options.some(function (o) { return /^(cancel|not now|done)$/i.test(o.label); }) ? [{ label: 'Cancel', cls: 'ghost' }] : []) });
   }
   function confirm(title, text, yes) {
     showDialog({ title: title, text: text, buttons: [{ label: 'Yes', cls: 'danger', fn: yes }, { label: 'No', cls: 'ghost' }] });
   }
-  function prompt(title, text, def, cb) {
-    showDialog({ title: title, text: text, input: def || '', buttons: [{ label: 'OK', cls: 'primary', fn: function (v) { cb((v || '').trim()); } }, { label: 'Cancel', cls: 'ghost' }] });
+  function prompt(title, text, def, cb, maxLength) {
+    showDialog({ title: title, text: text, input: def || '', maxLength: maxLength || 40, buttons: [{ label: 'OK', cls: 'primary', fn: function (v) { cb((v || '').trim()); } }, { label: 'Cancel', cls: 'ghost' }] });
   }
 
   // ---------------------------------------------------------------- sheets (menus)
@@ -808,6 +874,21 @@ TL.ui = (function () {
   }
 
   // ---------------------------------------------------------------- death
+  function aiLifeStory() {
+    var s = S(), entries = [];
+    (s.log || []).forEach(function (year) {
+      (year.entries || []).forEach(function (entry) { if (entry && entry.t) entries.push(entry.t); });
+    });
+    var logText = entries.join('\n');
+    if (logText.length > 2500) logText = logText.slice(0, 1000) + '\n…\n' + logText.slice(-1500);
+    var promptText = 'Write a warm, family-friendly eulogy of about 150 words for this person. Use the obituary and chronological life log as your only factual sources.\n\nObituary:\n' +
+      obituary() + '\n\nChronological life log:\n' + logText;
+    toast('Generating…');
+    TL.nano.ask(promptText, 240, function (story) {
+      if (!story) { toast('Gemini Nano couldn\'t answer right now.'); return; }
+      safeAlert('✨ AI life story', story);
+    }, 150);
+  }
   function deathScreen() {
     Array.prototype.forEach.call(document.querySelectorAll('.confetti'), function (el) { el.remove(); }); // no party at a funeral
     var s = S(), m = s.me, rb = E.ribbon(), deg = E.highestDegree();
@@ -837,6 +918,8 @@ TL.ui = (function () {
     if (E.tmAges().length) addBtn(box, '⏳ Time Machine: go back up to ' + U.plural(E.tmAges().length, 'year'), heirs.length ? '' : 'primary', timeMachine);
     addBtn(box, '＋ New Life', heirs.length || E.tmAges().length ? '' : 'primary', createScreen);
     addBtn(box, '📜 Read my life story', '', function () { show('game'); refresh(); });
+    if (TL.nano && TL.nano.on()) addBtn(box, '✨ AI life story', '', aiLifeStory);
+    if (s.diary && s.diary.length) addBtn(box, '📔 Read my diary', '', TL.actions.readDiary);
     addBtn(box, '🏠 Main Menu', 'ghost', home);
     show('death');
   }
@@ -933,7 +1016,7 @@ TL.ui = (function () {
   }
 
   return {
-    init: init, menu: menu, back: back, closeAll: closeAll, refresh: refresh, alert: alert, choose: choose,
-    confirm: confirm, prompt: prompt, toast: toast, timeMachine: timeMachine, runPending: runPending, handleBack: handleBack, home: home, ageUp: ageUp
+    init: init, menu: menu, back: back, closeAll: closeAll, refresh: refresh, refreshSheet: refreshSheet, alert: alert, choose: choose,
+    confirm: confirm, prompt: prompt, safeAlert: safeAlert, safeChoose: safeChoose, toast: toast, timeMachine: timeMachine, runPending: runPending, handleBack: handleBack, home: home, ageUp: ageUp
   };
 })();
