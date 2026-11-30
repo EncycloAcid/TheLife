@@ -111,7 +111,7 @@ TL.stardom = (function () {
       items.push({ icon: '🎟️', label: S().year >= 2010 ? 'Livestream with fans' : 'Fan club convention', disabled: x.metThisYear === s.year, onClick: function () { if (x.metThisYear === S().year) return; x.metThisYear = S().year; clampLoyal(U.rand(6, 12)); E.stat('happy', 3); E.stat('health', -1); done('I spent the day with my fans. They reminded me why I do this. 💖'); } });
       if (level() >= 58 && me().age >= 18) {
         items.push({ section: 'Business' });
-        var brands = brandTypes().filter(function (b) { return s.year >= b.from && (!b.music || s.music) && (!b.one || s.year > b.from); });
+        var brands = brandTypes().filter(function (b) { return s.year >= b.from && (!b.music || s.music) && (!b.one || level() >= 75); });
         if (brands.length && x.launchYear !== s.year) items.push({ icon: '🛍️', label: 'Launch a brand line', sub: 'One launch per year', onClick: function () {
           ui().choose('🛍️ Brand line', 'Which business should I launch?', brands.map(function (b) {
             var cost = money(b.cost);
@@ -137,7 +137,7 @@ TL.stardom = (function () {
         var old = s.music.albums.filter(function (a) { return a.label && !a.rerec && s.year - a.year >= 10; });
         old.forEach(function (a) { items.push({ icon: '📀', label: 'Re-record "' + a.title + '"', sub: 'Own my masters', disabled: x.rerecYear === s.year, onClick: function () { if (x.rerecYear === S().year || !TL.music.reRecord(a)) return; x.rerecYear = S().year; clampLoyal(8); E.achieve('own_masters'); ui().refresh(); } }); });
       }
-      if (x.hiatus !== s.year) items.push({ section: 'Wellbeing', icon: '🌿', label: 'Take a hiatus', sub: 'Once every three years', disabled: x.lastHiatus != null && s.year - x.lastHiatus < 3, onClick: takeHiatus });
+      if (x.hiatus !== s.year) items.push({ section: 'Wellbeing' }, { icon: '🌿', label: 'Take a hiatus', sub: 'Once every three years', disabled: x.lastHiatus != null && s.year - x.lastHiatus < 3, onClick: takeHiatus });
       return items;
     });
   }
