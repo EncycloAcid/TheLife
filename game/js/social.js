@@ -636,7 +636,7 @@ TL.social = (function () {
             TL.nano.ask(prompt, 120, function (aiRes) {
               if (S() !== s0 || s0.year !== y0 || s0.dead) return;
               E.stat('happy', 3); E.save(); ui().refresh();
-              ui().safeAlert('💬 ' + m.from, aiRes || (m.from + ' loved your message!'));
+              (ui().safeAlert || ui().alert || function () {})('💬 ' + m.from, aiRes || (m.from + ' loved your message!'));
             }, 55);
           }, 160);
         }
@@ -762,11 +762,11 @@ TL.social = (function () {
           if (S() !== s0 || s0.year !== y0 || s0.dead) return;
           E.log('📱 Posted on ' + pname(id) + ': "' + body.slice(0, 60) + '" (+' + big(gain) + ' followers).');
           E.save(); ui().refresh();
-          ui().safeAlert('📱 ' + pname(id) + (viral ? ' · 🚀 VIRAL!' : ''), big(likes) + ' likes · +' + big(gain) + ' followers!\n\nTop replies:\n' + (replies || fallbackReplies));
+          (ui().safeAlert || ui().alert || function () {})('📱 ' + pname(id) + (viral ? ' · 🚀 VIRAL!' : ''), big(likes) + ' likes · +' + big(gain) + ' followers!\n\nTop replies:\n' + (replies || fallbackReplies));
         }, 65);
       } else {
         E.log('📱 Posted on ' + pname(id) + ': "' + body.slice(0, 60) + '" (+' + big(gain) + ' followers).');
-        ui().safeAlert('📱 ' + pname(id) + (viral ? ' · 🚀 VIRAL!' : ''), big(likes) + ' likes · +' + big(gain) + ' followers!\n\nTop replies:\n' + fallbackReplies);
+        (ui().safeAlert || ui().alert || function () {})('📱 ' + pname(id) + (viral ? ' · 🚀 VIRAL!' : ''), big(likes) + ' likes · +' + big(gain) + ' followers!\n\nTop replies:\n' + fallbackReplies);
         ui().refresh();
       }
     }, 200);
@@ -997,7 +997,7 @@ TL.social = (function () {
                   if (S() !== s0 || s0.year !== y0 || s0.dead) return;
                   if (personObj) E.rel(personObj, 3);
                   E.save(); ui().refresh();
-                  ui().safeAlert('💬 Replies', aiRes || (whoName + ' liked your reply!'));
+                  (ui().safeAlert || ui().alert || function () {})('💬 Replies', aiRes || (whoName + ' liked your reply!'));
                 }, 55);
               }, 160);
             }
