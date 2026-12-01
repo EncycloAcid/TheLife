@@ -449,7 +449,7 @@ TL.actions = (function () {
     if (!p || !p.alive) return false;
     // Block immediate family and existing romantic partners.
     if (['mother', 'father', 'sibling', 'child', 'grandparent', 'grandchild', 'stepmother', 'stepfather', 'partner', 'fiance', 'spouse'].indexOf(p.role) >= 0) return false;
-    if (m.age < 13 || p.age < 13) return false;
+    if (m.age < 16 || p.age < 16) return false;
     if (m.age >= 18 && p.age < 18) return false;
     if (m.age < 18 && (p.age >= 18 || Math.abs(p.age - m.age) > 2)) return false; // minors date peers
     if (m.interest !== 'A' && p.gender !== m.interest) return false;
