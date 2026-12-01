@@ -174,14 +174,16 @@ TL.celebs = (function () {
     var couple = ensureCouple(c);
     E.stat('happy', 12); E.fame(4);
     E.log(c.celeb.icon + ' ' + couple + ' is the internet\'s new power couple: I\'m dating ' + c.first + ' ' + c.last + ', the ' + c.job.toLowerCase() + '!', 'good');
-    if (TL.world && TL.world.pushWorldFeed) {
+    if (TL.social && TL.social.celebrityBuzz) {
+      TL.social.celebrityBuzz(c, 'dating');
+    } else if (TL.world && TL.world.pushWorldFeed) {
       TL.world.pushWorldFeed({
         icon: '💞', who: 'TabloidWire', handle: '@tabloidwire',
         text: 'BREAKING: ' + me().first + ' ' + me().last + ' and ' + c.first + ' ' + c.last + ' are officially dating! Fans are already calling them #' + couple + ' 🔥',
         kind: 'player'
       });
     }
-    return done(good(how + ' ' + c.first + ' ' + c.last + ' and I are officially dating! ' + c.celeb.icon + '💕'));
+    return done(good(how + ' ' + c.first + ' ' + c.last + ' and I are officially dating! Social media is blowing up over #' + couple + '! ' + c.celeb.icon + '💕'));
   }
 
   // Track which celebrity names have been tried this year so status persists across menus.
@@ -768,7 +770,7 @@ TL.celebs = (function () {
     if (E.partner()) return null;
     var c = make(); if (!c) return null;
     return { icon: c.celeb.icon, title: 'A famous DM', text: c.first + ' ' + c.last + ' (' + c.job.toLowerCase() + ', fame ' + c.celeb.fame + ') slid into my DMs.', choices: [
-      { label: 'Ask them out', run: function () { c.id = U.uid(); c.rel = U.rand(60, 78); c.role = 'partner'; c.since = me().age; S().people.push(c); S().counts.dates++; var couple = ensureCouple(c); E.stat('happy', 12); E.fame(4); E.log(c.celeb.icon + ' ' + couple + ' is the internet\'s new power couple: ' + c.first + ' and I are dating!', 'good'); return good('First date: a private dinner on a rooftop. ' + c.first + ' and I are dating! ' + c.celeb.icon + '💕'); } },
+      { label: 'Ask them out', run: function () { c.id = U.uid(); c.rel = U.rand(60, 78); c.role = 'partner'; c.since = me().age; S().people.push(c); S().counts.dates++; var couple = ensureCouple(c); E.stat('happy', 12); E.fame(4); E.log(c.celeb.icon + ' ' + couple + ' is the internet\'s new power couple: ' + c.first + ' and I are dating!', 'good'); if (TL.social && TL.social.celebrityBuzz) TL.social.celebrityBuzz(c, 'dating'); return good('First date: a private dinner on a rooftop. ' + c.first + ' and I are dating, and #' + couple + ' is blowing up online! ' + c.celeb.icon + '💕'); } },
       { label: 'Leave them on read', run: function () { E.fame(1); return 'I left ' + c.first + ' on read. Power move. 😎'; } }
     ] };
   } });

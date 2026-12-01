@@ -539,7 +539,8 @@ TL.actions = (function () {
       if (p.celeb && TL.celebs && TL.celebs.ensureCouple) {
         var couple = TL.celebs.ensureCouple(p);
         E.fame(4);
-        notes.push('#' + couple + ' is already trending!');
+        if (TL.social && TL.social.celebrityBuzz) TL.social.celebrityBuzz(p, 'dating');
+        notes.push('#' + couple + ' is already blowing up on social media!');
       }
 
       // Consequence 3: Coworker romance
@@ -689,6 +690,7 @@ TL.actions = (function () {
   function engage(p, note, rings) {
     if (rings.length) S().assets = S().assets.filter(function (a) { return a !== rings[0]; });
     p.role = 'fiance'; E.stat('happy', 15);
+    if (p.celeb && TL.social && TL.social.celebrityBuzz) TL.social.celebrityBuzz(p, 'engaged');
     done(good(p.first + ' said YES! We\'re engaged! 💍' + (note ? ' ' + note : '')));
   }
   function propose(p) {
@@ -738,6 +740,7 @@ TL.actions = (function () {
       var rights = p.celeb.fame >= 60 ? E.$(U.rand(5, 20) * 1e5) : E.$(U.rand(1, 3) * 1e5);
       E.addMoney(rights); E.fame(6);
       E.log('📰 ' + p.first + ' and I had the wedding of the year. Magazine photo rights brought in ' + E.fmt(rights) + '.', 'good');
+      if (TL.social && TL.social.celebrityBuzz) TL.social.celebrityBuzz(p, 'married');
     }
     ui().back();
     done(good('💒 I married ' + p.first + '! ' + ['It was a simple, sweet ceremony.', 'It was intimate and beautiful.', 'Everyone we know was there.', 'It was the event of the year!'][tier]));
@@ -747,6 +750,7 @@ TL.actions = (function () {
     p.celeb.exSince = S().year;
     E.fame(fame);
     E.log('🗞️ ' + p.first + ' and I: ' + headline, 'bad');
+    if (TL.social && TL.social.celebrityBuzz) TL.social.celebrityBuzz(p, 'breakup');
   }
   function divorce(p, silent) {
     var s = S(), msg = 'I divorced ' + p.first + '.';
@@ -1662,7 +1666,10 @@ TL.actions = (function () {
       if (S().conditions.some(function (n) { var i = D.illness(n); return i && i.rehab; })) items.push({ icon: '🏥', label: 'Rehab', onClick: rehab });
 
       items.push({ section: 'Fun & Social' });
-      if (a >= 13 && (!TL.history || TL.history.exists('social'))) items.push({ icon: '📱', label: 'Social media', sub: S().social.platform ? S().followers.toLocaleString() + ' followers' : 'Create an account', onClick: socialMenu });
+      if (a >= 13 && (!TL.history || TL.history.exists('social'))) {
+        var unreadSoc = TL.social && TL.social.unreadCount ? TL.social.unreadCount() : 0;
+        items.push({ icon: '📱', label: 'Social media', sub: S().social.platform ? S().followers.toLocaleString() + ' followers' + (unreadSoc ? ' · 🔵 ' + unreadSoc + ' unread DM' + (unreadSoc > 1 ? 's' : '') : '') : 'Create an account', right: unreadSoc ? '🔵 ' + unreadSoc : '›', onClick: socialMenu });
+      }
       if (a >= 13 && (!TL.history || TL.history.exists('youtube') || TL.creator.summary() !== 'Start a channel')) items.push({ icon: '🎬', label: 'Content creator', sub: TL.creator.summary(), onClick: TL.creator.menu });
       if (TL.spotlight && TL.spotlight.on()) items.push({ icon: '🌟', label: 'Celebrity life', sub: 'Image: ' + TL.spotlight.imageLabel() + ' · Fame ' + S().fame, onClick: TL.spotlight.menu });
       if (a >= 18) items.push({ icon: '🪩', label: 'Nightclub', onClick: nightclub });
