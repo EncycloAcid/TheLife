@@ -50,23 +50,38 @@ TL.talents = (function () {
     if (id === 'beauty') m.looks = U.clamp(Math.max(m.looks, 60) + U.rand(10, 25), 0, 100);
     if (id === 'iron') m.health = U.clamp(m.health + U.rand(8, 15), 0, 100);
   }
-  function give(id, known) {
+  function give(id, known, secondary) {
     var m = me(); m.talents = m.talents || [];
     if (has(id) || !get(id)) return;
-    m.talents.push({ id: id, known: !!known });
+    m.talents.push({ id: id, known: !!known, secondary: !!secondary });
     apply(id, m);
   }
-  // At birth: about 55% of people have a gift, 15% have two, 2% are prodigies with three.
-  function roll(inherit, pick) {
+  // At birth in a random life: 50% no gift, 43% one gift, 6% a rare secondary gift, 1% prodigy (three).
+  // On the New Life screen, players can also pick both a primary and secondary born talent directly.
+  function roll(inherit, pick, pick2) {
     var m = me(); if (!m) return;
     m.talents = m.talents || [];
-    // Chosen on the New Life screen: exactly that gift (or none at all).
-    if (pick === 'none') return;
-    if (pick && get(pick)) { give(pick, false); return; }
-    (inherit || []).forEach(function (t) { if (U.chance(0.4)) give(t.id, false); });
-    var n = U.weighted([{ w: 45, n: 0 }, { w: 38, n: 1 }, { w: 15, n: 2 }, { w: 2, n: 3 }]).n - m.talents.length;
+    var hasPick1 = pick && pick !== 'none' && get(pick);
+    var hasPick2 = pick2 && pick2 !== 'none' && get(pick2);
+    if (pick === 'none' && (!pick2 || pick2 === 'none')) return;
+    if (hasPick1 || hasPick2) {
+      if (hasPick1) give(pick, false, false);
+      if (hasPick2 && pick2 !== pick) give(pick2, false, !!hasPick1);
+      // If primary was chosen and secondary left on "Random (rare)", give a rare 8% chance of a secondary gift.
+      if (hasPick1 && !pick2 && U.chance(0.08)) {
+        var extra = U.pick(LIST.map(function (t) { return t.id; }).filter(function (id) { return !has(id); }));
+        if (extra) give(extra, false, true);
+      }
+      return;
+    }
+    (inherit || []).forEach(function (t) { if (U.chance(0.35)) give(t.id, false, m.talents.length > 0); });
+    var target = U.weighted([{ w: 50, n: 0 }, { w: 43, n: 1 }, { w: 6, n: 2 }, { w: 1, n: 3 }]).n;
+    if (pick2 === 'none') target = Math.min(target, 1);
+    var n = target - m.talents.length;
     var pool = U.shuffle(LIST.map(function (t) { return t.id; }));
-    for (var i = 0; i < pool.length && n > 0; i++) if (!has(pool[i])) { give(pool[i], false); n--; }
+    for (var i = 0; i < pool.length && n > 0; i++) {
+      if (!has(pool[i])) { give(pool[i], false, m.talents.length > 0); n--; }
+    }
   }
   // Each year: a gift I haven't noticed yet may show itself.
   function yearly() {
@@ -76,7 +91,8 @@ TL.talents = (function () {
       var d = get(t.id); if (!d || t.known) return;
       if (a >= d.at[0] && (a >= d.at[1] || U.chance(0.35))) {
         t.known = true;
-        E.log(d.icon + ' ' + U.pick(d.found) + ' I have a gift: ' + d.name.toLowerCase() + '.', 'good');
+        var label = t.secondary ? 'a rare secondary gift: ' : 'a gift: ';
+        E.log(d.icon + ' ' + U.pick(d.found) + ' I have ' + label + d.name.toLowerCase() + '.', 'good');
         // A gift spotted in childhood can be nurtured (js/events.js talent_nurture).
         if (a < 18 && !E.ancient() && !s.prison && t.id !== 'beauty' && t.id !== 'iron') s.pending.push({ id: 'talent_nurture', data: { id: t.id } });
       }
@@ -107,7 +123,11 @@ TL.talents = (function () {
   function nurtured(id) { var n = me() && me().nurture; return !!(n && n[id]); }
 
   function aboutRow() {
-    var k = mine().filter(function (t) { return t.known; }).map(function (t) { var d = get(t.id); return d.icon + ' ' + d.name; });
+    var known = mine().filter(function (t) { return t.known; });
+    var k = known.map(function (t, idx) {
+      var d = get(t.id);
+      return d.icon + ' ' + d.name + (known.length > 1 && idx > 0 ? ' (secondary)' : '');
+    });
     return k.length ? ['🌟 Talents', k.join(', ')] : null;
   }
   return { nurtured: nurtured, LIST: LIST, roll: roll, give: give, has: has, mine: mine, yearly: yearly, revealAll: revealAll, skillMult: skillMult, ceiling: ceiling, sickMult: sickMult, aboutRow: aboutRow, get: get };

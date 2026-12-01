@@ -275,8 +275,11 @@ TL.ui = (function () {
     }
     sel.value = U.pick(D.COUNTRIES).name;
     // Birth year: today, or any decade back to 1900 (js/history.js).
-    var ts = $('#c-talent');
+    var ts = $('#c-talent'), ts2 = $('#c-talent2');
     if (ts && TL.talents && ts.options.length <= 2) TL.talents.LIST.forEach(function (d) { var op = document.createElement('option'); op.value = d.id; op.textContent = d.icon + ' ' + d.name; ts.appendChild(op); });
+    if (ts2 && TL.talents && ts2.options.length <= 2) TL.talents.LIST.forEach(function (d) { var op = document.createElement('option'); op.value = d.id; op.textContent = d.icon + ' ' + d.name; ts2.appendChild(op); });
+    if (ts) ts.value = '';
+    if (ts2) ts2.value = '';
     var ys = $('#c-year'), now = new Date().getFullYear();
     if (ys && !ys.options.length) {
       var opts = [['', 'Today (' + now + ')'], ['random', '🎲 A random year in history']].concat(TL.ancient ? TL.ancient.birthOptions() : []);
@@ -310,18 +313,20 @@ TL.ui = (function () {
     var interest = $('#c-interest').value;
     if (interest === 'auto') interest = g === 'M' ? 'F' : 'M';
     var yv = $('#c-year') ? $('#c-year').value : '', now = new Date().getFullYear(), year;
+    var t1 = $('#c-talent') ? $('#c-talent').value || undefined : undefined;
+    var t2 = $('#c-talent2') ? $('#c-talent2').value || undefined : undefined;
     // Earlier eras (js/eras.js) have their own land, names and years.
     var era = TL.ancient && TL.ancient.byOption(yv);
     if (era) {
       var rf = $('#c-first').value.trim(), rl = $('#c-last').value.trim(), rc = D.country(era.land), ln = D.surname(rl, 'M', era.id);
       // Born to the ruler: the family's throne passes to me (js/eras.js, TL.dynasty). Norway had no king of all the land before 872.
       var royal = $('#c-royal').checked, yrs = royal && era.royalYears ? era.royalYears : era.years;
-      E.newLife({ first: rc.male.concat(rc.female).indexOf(rf) >= 0 ? rf : undefined, last: rc.last.indexOf(ln) >= 0 ? ln : undefined, gender: g, country: era.land, interest: interest, royal: royal, wealth: royal ? 'rich' : $('#c-wealth').value || undefined, stats: readStats(), talent: $('#c-talent') ? $('#c-talent').value || undefined : undefined, year: U.rand(yrs[0], yrs[1]) });
+      E.newLife({ first: rc.male.concat(rc.female).indexOf(rf) >= 0 ? rf : undefined, last: rc.last.indexOf(ln) >= 0 ? ln : undefined, gender: g, country: era.land, interest: interest, royal: royal, wealth: royal ? 'rich' : $('#c-wealth').value || undefined, stats: readStats(), talent: t1, talent2: t2, year: U.rand(yrs[0], yrs[1]) });
       E.save(); return startGame();
     }
     if (yv === 'random') year = U.rand(1900, now - 20);
     else if (yv) year = Math.min(now, +yv + U.rand(0, 9));
-    E.newLife({ first: $('#c-first').value.trim().slice(0, 20) || undefined, last: $('#c-last').value.trim().slice(0, 24) || undefined, gender: g, country: $('#c-country').value, interest: interest, royal: $('#c-royal').checked, wealth: $('#c-wealth').value || undefined, stats: readStats(), talent: $('#c-talent') ? $('#c-talent').value || undefined : undefined, year: year });
+    E.newLife({ first: $('#c-first').value.trim().slice(0, 20) || undefined, last: $('#c-last').value.trim().slice(0, 24) || undefined, gender: g, country: $('#c-country').value, interest: interest, royal: $('#c-royal').checked, wealth: $('#c-wealth').value || undefined, stats: readStats(), talent: t1, talent2: t2, year: year });
     E.save();
     startGame();
   }
