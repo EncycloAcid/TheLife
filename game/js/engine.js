@@ -1764,6 +1764,7 @@ TL.engine = (function () {
       s.followers = Math.max(0, Math.round(s.followers * U.randf(0.9, 1.2) + s.fame * U.rand(50, 500)));
     }
     if (TL.spotlight) TL.spotlight.yearly(); // public image, interviews and celebrity life (js/spotlight.js)
+    if (TL.world && TL.world.yearlyNpcWorld) TL.world.yearlyNpcWorld(); // autonomous NPC lives & world feed
     if (m.age >= 18 && people('friend').length < 1 && U.chance(0.3)) {
       var f = addPerson({ role: 'friend', age: m.age + U.rand(-4, 4), rel: U.rand(40, 70) });
       log('I made a new friend, ' + fullName(f) + '.');

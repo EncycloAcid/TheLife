@@ -172,9 +172,10 @@ TL.stardom = (function () {
     x.hiatus = S().year + 1; x.lastHiatus = S().year; x.burn = 15;
     done('I stepped away for a year and came back with a clearer head. 🌿');
   }
-  function queue(id, data) {
+  function queue(id, data, urgent) {
     var s = S(), n = s.pending.filter(function (p) { return /^st_/.test(p.id); }).length;
-    if (n < 2 && !s.pending.some(function (p) { return p.id === id; })) s.pending.push({ id: id, data: data || {} });
+    var totalCeleb = s.pending.filter(function (p) { return /^(celeb_|spot_|st_)/.test(p.id); }).length;
+    if (n < 1 && (urgent || totalCeleb < 1) && !s.pending.some(function (p) { return p.id === id; })) s.pending.push({ id: id, data: data || {} });
   }
   function yearly() {
     var s = S(), x = st();

@@ -205,34 +205,108 @@ TL.social = (function () {
       return done((viral ? good : function (x) { return x; })((viral ? '🚀 It went viral! ' : '') + 'I ' + k.line + ' on ' + pname(id) + '. ' + big(likes) + ' likes, +' + big(gain) + ' followers.'));
     } }; }));
   }
-  // Big things that just happened to me, worth sharing.
-  var LIFE = [[/graduated/i, '🎓', 'my graduation'], [/got engaged|said yes/i, '💍', 'our engagement'], [/married|wedding/i, '💒', 'our wedding'], [/(gave birth|had a baby|welcomed|adopted a baby)/i, '👶', 'the new baby'], [/bought .*(house|home|apartment|condo|mansion|villa)/i, '🏡', 'my new home'], [/(got the job|was hired|I got a job|I'm now a|new job)/i, '💼', 'my new job'], [/promoted/i, '📈', 'my promotion'], [/adopted (a|an) (?!baby)/i, '🐾', 'my new pet'], [/(vacation|trip to|traveled to|backpacked)/i, '✈️', 'my trip'], [/(championship|won the|named an All-Star|Academy Award|Grammy|Emmy|elected)/i, '🏆', 'my big win'], [/bought a .*(car|truck|motorcycle)/i, '🚗', 'my new car'], [/finished (a|my) marathon|ran a marathon/i, '🏃', 'my marathon']];
+  // Big things happening in my life right now — pulled from both live state and recent log.
+  var LIFE = [
+    [/graduated/i, '🎓', 'my graduation'],
+    [/got engaged|said yes/i, '💍', 'our engagement'],
+    [/married|wedding/i, '💒', 'our wedding'],
+    [/(gave birth|had a baby|welcomed|adopted a baby)/i, '👶', 'the new baby'],
+    [/bought .*(house|home|apartment|condo|mansion|villa)/i, '🏡', 'my new home'],
+    [/(got the job|was hired|I got a job|I'm now a|new job)/i, '💼', 'my new job'],
+    [/promoted/i, '📈', 'my promotion'],
+    [/broke up|divorced|dumped/i, '💔', 'my breakup'],
+    [/(fired|laid off)/i, '📦', 'getting laid off'],
+    [/adopted (a|an) (?!baby)/i, '🐾', 'my new pet'],
+    [/(vacation|trip to|traveled to|backpacked|flew private)/i, '✈️', 'my trip'],
+    [/(championship|won the|named an All-Star|Academy Award|Oscar|Grammy|Emmy|elected|platinum|box office)/i, '🏆', 'my big win'],
+    [/bought a .*(car|truck|motorcycle|yacht|jet)/i, '🚗', 'my new ride'],
+    [/finished (a|my) marathon|ran a marathon/i, '🏃', 'my marathon'],
+    [/(opened|launched|founded) /i, '🚀', 'my new venture'],
+    [/(scandal|sued|caught|arrested|released from prison)/i, '🗞️', 'the recent drama']
+  ];
   function lifeUpdates() {
     var s = S(), c = st(), out = [], seen = {};
+    var add = function (icon, what, key, sub) {
+      if (seen[what] || (c.shared || {})[key]) return;
+      seen[what] = 1;
+      out.push({ icon: icon, what: what, key: key, sub: sub || '' });
+    };
+    // Live state events (always relevant right now!)
+    var pt = E.partner && E.partner();
+    if (pt && pt.celeb) {
+      var couple = TL.celebs && TL.celebs.ensureCouple ? TL.celebs.ensureCouple(pt) : pt.first;
+      add('💞', 'dating ' + pt.first + ' ' + pt.last + ' (#' + couple + ')', 'celeb_couple_' + pt.id + '_' + s.year, 'Power couple content goes huge');
+    } else if (pt) {
+      add('❤️', 'life with ' + pt.first, 'couple_' + pt.id + '_' + s.year, 'Relationship update');
+    }
+    if (s.music && !s.music.retired && s.music.albums && s.music.albums.length) {
+      var alb = s.music.albums[s.music.albums.length - 1];
+      if (alb && alb.year >= s.year - 1) add('💿', 'my album "' + alb.title + '"', 'alb_' + alb.title + '_' + s.year, 'Promote your latest music');
+    }
+    if (s.acting && !s.acting.retired && s.acting.credits && s.acting.credits.length) {
+      var cr = s.acting.credits[s.acting.credits.length - 1];
+      if (cr && cr.year >= s.year - 1) add('🎬', 'starring in "' + cr.title + '"', 'film_' + cr.title + '_' + s.year, 'Behind-the-scenes buzz');
+    }
+    if (TL.spotlight && TL.spotlight.on() && TL.spotlight.image() < 40) {
+      add('📝', 'addressing the backlash against me', 'backlash_' + s.year, 'Try to win back public opinion');
+    }
     s.log.slice(-2).forEach(function (e) {
       (e.entries || []).forEach(function (x) {
         var t = x.t || '';
         if (/^(📣|💒 My|👶 My|🧳|🏥|🎉 My|📰|💬|🛡️|🗡️)/.test(t) || /\bMy (friend|best friend|brother|sister|mother|father|son|daughter|coworker|partner|ex|grand\w+)\b/.test(t)) return;
-        LIFE.forEach(function (L) { var key = L[2] + e.year; if (L[0].test(t) && !seen[L[2]] && !(c.shared || {})[key]) { seen[L[2]] = 1; out.push({ icon: L[1], what: L[2], key: key }); } });
+        LIFE.forEach(function (L) {
+          if (L[0].test(t)) add(L[1], L[2], L[2] + e.year, 'From your life this year');
+        });
       });
     });
-    return out.slice(0, 3);
+    return out.slice(0, 5);
   }
   function shareLife(u) {
     var s = S(), c = st(), id = liveMain(c.acc.ig && live('ig') ? 'ig' : 'fb'), a = c.acc[id];
     if (!id) return done(nope('All my accounts are on platforms nobody uses anymore. Time to join a new one.'));
-    (c.shared = c.shared || {})[u.key] = 1;
-    var close = s.people.filter(function (p) { return p.alive && p.age >= 10 && /friend|sibling|mother|father|grand|partner|spouse|child|fiance/.test(p.role); });
-    close.slice(0, 6).forEach(function (p) { E.rel(p, 2); });
-    var likes = Math.round(a.f * engagement() * 2.2 + close.length * 3 + U.rand(5, 40)), gain = Math.round(likes * U.randf(0.03, 0.08));
-    a.f += gain; E.stat('happy', 5); sync();
-    var who = close.filter(function (p) { return p.rel >= 50; })[0];
-    feed({ y: s.year, p: id, t: 'Posted about ' + u.what, l: likes, c: who ? who.first + ': so proud of you ❤️' : 'congrats!!' });
-    return done(good('I posted about ' + u.what + ' on ' + pname(id) + '. ' + big(likes) + ' likes' + (who ? ', and ' + who.first + ' left the sweetest comment' : '') + '. ' + u.icon));
+    var postWithAngle = function (angle) {
+      (c.shared = c.shared || {})[u.key] = 1;
+      var close = s.people.filter(function (p) { return p.alive && p.age >= 10 && /friend|sibling|mother|father|grand|partner|spouse|child|fiance/.test(p.role); });
+      var mult = angle === 'spicy' ? 3.2 : angle === 'flex' ? 2.6 : 2.0;
+      var likes = Math.round(a.f * engagement() * mult + close.length * 4 + (s.fame || 0) * 30 + U.rand(8, 50));
+      var gain = Math.round(likes * U.randf(0.04, 0.1));
+      if (angle === 'spicy' && U.chance(0.28)) {
+        var lost = Math.round(a.f * U.randf(0.02, 0.08));
+        a.f = Math.max(0, a.f - lost);
+        if (TL.spotlight && TL.spotlight.on()) TL.spotlight.image(-4);
+        E.fame(2); E.stat('happy', -4); sync();
+        feed({ y: s.year, p: id, t: 'Spilled tea about ' + u.what, l: likes, c: 'oh the comments are WILD rn 🍿', bad: 1 });
+        return done(bad('My spicy post about ' + u.what + ' started a massive argument online! Fame +2, lost ' + big(lost) + ' followers.'));
+      }
+      a.f += gain;
+      if (angle === 'humble') {
+        close.slice(0, 6).forEach(function (p) { E.rel(p, 2); });
+        if (TL.spotlight && TL.spotlight.on()) TL.spotlight.image(3);
+      } else if (angle === 'flex') {
+        E.fame(1);
+        if (TL.spotlight && TL.spotlight.on() && U.chance(0.3)) TL.spotlight.image(-1);
+      } else {
+        E.fame(2);
+      }
+      E.stat('happy', 5); sync();
+      var who = close.filter(function (p) { return p.rel >= 50; })[0];
+      var cmt = angle === 'humble' ? (who ? who.first + ': so proud of you ❤️' : 'you deserve every bit of this ❤️')
+        : angle === 'flex' ? 'main character energy 🔥🔥🔥'
+        : 'WAIT SAY MORE 👀🍿';
+      feed({ y: s.year, p: id, t: 'Posted about ' + u.what, l: likes, c: cmt, v: angle === 'spicy' ? 1 : 0 });
+      if (TL.world && TL.world.pushWorldFeed && (s.fame >= 30 || angle === 'spicy')) {
+        TL.world.pushWorldFeed({ icon: u.icon, who: me().first + ' ' + me().last, handle: handle(), text: 'Just shared an update about ' + u.what + ' — ' + big(likes) + ' likes already!', kind: 'player' });
+      }
+      return done(good('I posted about ' + u.what + ' on ' + pname(id) + '. ' + big(likes) + ' likes and +' + big(gain) + ' followers! Top comment: "' + cmt + '" ' + u.icon));
+    };
+    ui().choose(u.icon + ' Post about ' + u.what, 'How do you want to frame this on ' + pname(id) + '?', [
+      { label: '🙏 Keep it humble & heartfelt (image + family love)', fn: function () { postWithAngle('humble'); } },
+      { label: '💅 Flex & show off (big reach & likes)', fn: function () { postWithAngle('flex'); } },
+      { label: '🔥 Make it spicy / spill tea (viral upside, drama risk)', fn: function () { postWithAngle('spicy'); } }
+    ]);
   }
   // Use my following for my actual work.
   function promos() {
-    // Each promo keeps its own reference (one shared variable sent movie buzz to the wrong career).
     var s = S(), out = [], ac = s.acting, mu = s.music;
     if (ac && ac.slate && ac.slate.length) { var film = ac.slate[0].title; out.push({ icon: '🎬', label: 'Promote "' + film + '"', sub: 'Better buzz when it comes out this year', fn: function () { ac.press = S().year; return 'I posted behind-the-scenes clips from "' + film + '". The fans are hyped.'; } }); }
     if (mu && mu.fans) out.push({ icon: '🎵', label: 'Tease my new music', sub: 'Turn followers into fans', fn: function () { var n = Math.round(total() * U.randf(0.02, 0.06) + 50); mu.fans += n; return 'I teased a snippet of a new song. ' + big(n) + ' new fans started streaming me.'; } });
@@ -241,26 +315,96 @@ TL.social = (function () {
     if ((s.hoops && s.hoops.stage === 'pro') || (s.pro && s.pro.team)) out.push({ icon: '🏟️', label: 'Hype up the season', sub: 'Fans love it', fn: function () { E.fame(1); return 'I posted my training montage. The fans are fired up for the season.'; } });
     return out;
   }
-  // What the people in my life (and the world) are posting.
+
+  // Interactive World & Life Feed: reactions to your life + NPC world news + friends.
   function timeline() {
     var c = st();
-    ui().menu('My timeline', function () {
+    ui().menu('🌍 World & Life Feed', function () {
       var s = S(), y = s.year, items = [], liked = c.liked && c.liked.y === y ? c.liked : (c.liked = { y: y, ids: {} });
+      var worldItems = (s.worldFeed || []).slice(0, 15);
+      var playerBuzz = worldItems.filter(function (w) { return w.kind === 'player'; });
+      var worldBuzz = worldItems.filter(function (w) { return w.kind !== 'player'; });
+
+      function interactPost(key, whoName, text, personObj) {
+        var opts = [
+          { label: '❤️ Like it', fn: function () { liked.ids[key] = 'liked'; if (personObj) E.rel(personObj, 2); done('I liked ' + whoName + '\'s post.'); } },
+          { label: '💬 Leave a supportive reply', fn: function () { liked.ids[key] = 'replied'; if (personObj) E.rel(personObj, 4); if (TL.spotlight && TL.spotlight.on()) TL.spotlight.image(1); done(good('I replied warmly to ' + whoName + '. People loved seeing the love.')); } },
+          { label: '😈 Clap back / roast them', fn: function () { liked.ids[key] = 'clapped back'; if (personObj) E.rel(personObj, -8); E.karma(-1); E.fame(1); done(bad('I clapped back at ' + whoName + ' in the replies. Screenshots are already circulating.')); } }
+        ];
+        if (TL.nano && TL.nano.on()) {
+          opts.push({
+            label: '✨ Write a custom reply (Gemini Nano)',
+            fn: function () {
+              ui().prompt('💬 Reply to ' + whoName, '“' + text + '”', '', function (replyMsg) {
+                if (!replyMsg) return;
+                liked.ids[key] = 'replied';
+                var s0 = S(), y0 = s0.year;
+                var prompt = (TL.nano.context ? TL.nano.context() + '\n' : '') +
+                  whoName + ' posted on social media: "' + text + '"\n' +
+                  'The player replied: "' + replyMsg + '"\n' +
+                  'Write a short, realistic reply back from ' + whoName + ' and a quick comment from another follower.';
+                ui().toast('Sending reply…');
+                TL.nano.ask(prompt, 130, function (aiRes) {
+                  if (S() !== s0 || s0.year !== y0 || s0.dead) return;
+                  if (personObj) E.rel(personObj, 3);
+                  E.save(); ui().refresh();
+                  ui().safeAlert('💬 Replies', aiRes || (whoName + ' liked your reply!'));
+                }, 55);
+              }, 160);
+            }
+          });
+        }
+        ui().choose('💬 ' + whoName, '“' + text + '”', opts);
+      }
+
+      if (playerBuzz.length) {
+        items.push({ section: '🔴 Buzz About You' });
+        playerBuzz.slice(0, 6).forEach(function (w) {
+          var key = 'wf_' + w.id, done1 = liked.ids[key];
+          items.push({
+            icon: w.icon || '📰',
+            label: w.text,
+            sub: w.who + ' (' + (w.handle || '@feed') + ') · ' + w.y + (done1 ? ' · you ' + done1 : ''),
+            disabled: !!done1,
+            onClick: function () { interactPost(key, w.who, w.text, w.pid ? E.person(w.pid) : null); }
+          });
+        });
+      }
+
+      if (worldBuzz.length) {
+        items.push({ section: '🌍 Happening Around You' });
+        worldBuzz.slice(0, 8).forEach(function (w) {
+          var key = 'wf_' + w.id, done1 = liked.ids[key];
+          items.push({
+            icon: w.icon || '🌍',
+            label: w.text,
+            sub: w.who + ' (' + (w.handle || '@world') + ') · ' + w.y + (done1 ? ' · you ' + done1 : ''),
+            disabled: !!done1,
+            onClick: function () { interactPost(key, w.who, w.text, w.pid ? E.person(w.pid) : null); }
+          });
+        });
+      }
+
       var NEWS_POSTS = { promo: 'Some personal news: I got promoted! 🥂', laidoff: 'Laid off today. If anyone hears of anything, let me know 🙏', newjob: 'First day at the new job! 💼', married: 'Just married 💍', baby: 'Welcome to the world, little one 👶', moved: 'New city, new me 🧳', health: 'Rough few weeks, but I\'m on the mend. Thanks for the love 💛', retired: 'Officially retired! 🎉' };
-      s.people.filter(function (p) { return p.alive && p.age >= 13 && /friend|sibling|mother|father|partner|spouse|child|ex|coworker|cousin|grand/.test(p.role); }).slice(0, 12).forEach(function (p) {
-        var news = p.news && y - p.news[0] <= 1 ? NEWS_POSTS[p.news[1]] : null, md = TL.mind ? TL.mind.mood(p) : 'Content';
-        var text = news || (md === 'Happy' ? U.pick(['Best weekend in a long time ☀️', 'Grateful for the little things.', 'Tried a new recipe and nailed it 🍝']) : md === 'Miserable' ? U.pick(['Some days are just hard.', 'Not doing great, ngl.']) : U.pick(['Monday again 😩', 'Who else is watching the game tonight?', 'Coffee first, people later ☕', 'Throwback to the good old days 📸']));
-        var done1 = liked.ids[p.id];
-        items.push({ icon: TL.actions.personIcon ? TL.actions.personIcon(p) : '👤', label: text, sub: p.first + ' ' + p.last + ' · ' + (TL.actions.roleLabel ? TL.actions.roleLabel(p) : p.role) + (done1 ? ' · you ' + done1 : ''), disabled: !!done1, onClick: function () {
-          ui().choose('💬 ' + p.first + '\'s post', '“' + text + '”', [
-            { label: '❤️ Like it', fn: function () { liked.ids[p.id] = 'liked it'; E.rel(p, 1); done('I liked ' + p.first + '\'s post.'); } },
-            { label: '💬 Leave a kind comment', fn: function () { liked.ids[p.id] = 'commented'; E.rel(p, news && /laidoff|health/.test(p.news[1]) ? 5 : 3); if (TL.mind) TL.mind.note(p, 4, 'showed up in my comments when it mattered', true); done(good('I left ' + p.first + ' a kind comment. ' + U.cap(p.gender === 'M' ? 'he' : 'she') + ' hearted it right away.')); } },
-            { label: '😈 Leave a snarky comment', fn: function () { liked.ids[p.id] = 'roasted them'; E.rel(p, -8); E.karma(-1); if (TL.mind) TL.mind.note(p, -8, 'roasted ~ in the comments'); done(bad('I roasted ' + p.first + ' in the comments. Everyone saw.')); } }
-          ]);
-        } });
-      });
-      if (!items.length) items.push({ info: true, html: '<p class="muted">Nobody I know is posting yet.</p>' });
-      items.push({ section: 'Trending' });
+      var friends = s.people.filter(function (p) { return p.alive && p.age >= 13 && /friend|sibling|mother|father|partner|spouse|child|ex|coworker|cousin|grand/.test(p.role); }).slice(0, 8);
+      if (friends.length) {
+        items.push({ section: '👥 Friends & Family' });
+        friends.forEach(function (p) {
+          var news = p.news && y - p.news[0] <= 1 ? NEWS_POSTS[p.news[1]] : null, md = TL.mind ? TL.mind.mood(p) : 'Content';
+          var famStatus = p.fam && p.fam.partner && ['partner', 'fiance', 'spouse'].indexOf(p.role) < 0 ? 'Date night with ' + p.fam.partner.first + ' ❤️' : null;
+          var text = news || (famStatus && U.chance(0.4) ? famStatus : null) || (md === 'Happy' ? U.pick(['Best weekend in a long time ☀️', 'Grateful for the little things.', 'Life’s been good lately ✨']) : md === 'Miserable' ? U.pick(['Some days are just hard.', 'Not doing great, ngl.']) : U.pick(['Busy week at work as a ' + (p.job || 'worker').toLowerCase() + ' ☕', 'Who else is watching the game tonight?', 'Throwback to the good old days 📸']));
+          var done1 = liked.ids[p.id];
+          items.push({
+            icon: TL.actions.personIcon ? TL.actions.personIcon(p) : '👤',
+            label: text,
+            sub: p.first + ' ' + p.last + ' · ' + (TL.actions.roleLabel ? TL.actions.roleLabel(p) : p.role) + (done1 ? ' · you ' + done1 : ''),
+            disabled: !!done1,
+            onClick: function () { interactPost(p.id, p.first + ' ' + p.last, text, p); }
+          });
+        });
+      }
+      if (!items.length) items.push({ info: true, html: '<p class="muted">The feed is quiet so far. Live your life, meet people, and check back!</p>' });
+      items.push({ section: '🔥 Trending Worldwide' });
       topics().forEach(function (t) { items.push({ icon: t.icon, label: t.t, sub: 'Trending on ' + pname(main()) }); });
       return items;
     });
@@ -279,24 +423,14 @@ TL.social = (function () {
         return items;
       }
       items.push({ info: true, html: '<div class="hb-arch">📱 ' + U.esc(handle()) + ' · ' + tier(f) + (c.niche ? ' · ' + c.niche : '') + '</div><p class="small muted"><b>' + big(f) + '</b> followers across ' + U.plural(ids.length, 'platform') + ' · ' + (engagement() * 100).toFixed(1) + '% engagement' + (c.amb && c.amb.until >= s.year ? ' · ambassador for ' + U.esc(c.amb.b) : '') + (c.breakY === s.year ? ' · on a break' : '') + (trend() ? '<br>🔥 Trending: ' + U.esc(trend()) : '') + '</p>' });
-      ids.forEach(function (id) {
-        var a = c.acc[id];
-        items.push({ icon: picon(id), label: pname(id) + (a.ver ? ' ✔️' : ''), sub: big(a.f) + ' followers' + (live(id) ? ' · ' + U.plural(a.yr || 0, 'post') + ' this year' : ' · shut down'), onClick: function () { account(id); } });
-      });
-      var more = PLATS.filter(function (p) { return live(p[0]) && !c.acc[p[0]]; });
-      if (more.length) items.push({ icon: '➕', label: 'Join another platform', sub: more.map(function (p) { return pname(p[0]); }).join(', '), onClick: function () { ui().choose('➕ Join a platform', 'Where next?', more.map(function (p) { return { label: picon(p[0]) + ' ' + pname(p[0]) + ': ' + p[5], fn: function () { join(p[0]); } }; })); } });
-      items.push({ section: 'Grow' });
-      items.push({ icon: '🎯', label: c.niche ? 'Change my niche' : 'Pick a niche', sub: c.niche ? 'Now: ' + c.niche + ' · brands pay more for a clear niche' : 'Focused accounts grow faster and get better deals', onClick: pickNiche });
-      var ol = offers();
-      items.push({ icon: '🤝', label: 'Brand deals', sub: ol.length ? U.plural(ol.length, 'offer') + ' this year' : f < 5000 ? 'Brands start calling around 5K followers' : 'No offers right now', disabled: !ol.length, onClick: deals });
-      if (f >= 1000) items.push({ icon: '🤖', label: 'Buy followers', sub: 'Cheap, fast, and it shows', disabled: count('sp_buy') > 0, onClick: buy });
-      if (c.acc.tw && s.year >= 2023 && !c.acc.tw.ver) items.push({ icon: '✔️', label: 'Buy a blue check on X', right: E.fmt(E.$(96)) + '/yr', onClick: function () { E.addMoney(-E.$(96)); c.acc.tw.ver = s.year; c.paidCheck = 1; done('I paid for a blue check. Some people respect it; most people roast it.'); } });
-      items.push({ section: 'Trending now' });
-      topics().forEach(function (t) { items.push({ icon: t.icon, label: t.t, sub: 'Post about ' + t.what + (t.serious ? ' · handle with care' : t.risky ? ' · divisive' : ''), disabled: count('sp_topic') >= 2 || c.breakY === s.year || !liveMain(), onClick: function () { topicPost(t); } }); });
-      if (!liveMain()) items.push({ info: true, html: '<p class="small muted">All my accounts are on platforms nobody uses anymore. Join a new one to post.</p>' });
+
+      // Put the Living World Feed & Real Life Event Posts right at the top!
+      var wfCount = (s.worldFeed || []).length;
+      items.push({ section: '🌍 Feed & Life Events' });
+      items.push({ icon: '🌍', label: 'World & Life Feed', sub: wfCount ? wfCount + ' live posts reacting to your life, friends & celebs' : 'See what friends, fans & celebrities are posting', right: wfCount ? String(wfCount) : '›', onClick: timeline });
+
       var lu = lifeUpdates(), pr = promos();
-      if (lu.length || pr.length) items.push({ section: 'Share' });
-      lu.forEach(function (u) { items.push({ icon: u.icon, label: 'Post about ' + u.what, sub: 'Family and friends will love it', disabled: c.breakY === s.year || !liveMain(), onClick: function () { shareLife(u); } }); });
+      lu.forEach(function (u) { items.push({ icon: u.icon, label: 'Post about ' + u.what, sub: u.sub || 'Share a real moment from your life', disabled: c.breakY === s.year || !liveMain(), onClick: function () { shareLife(u); } }); });
       pr.forEach(function (q, i) { var key = 'sp_promo' + i; items.push({ icon: q.icon, label: q.label, sub: q.sub, disabled: count(key) > 0 || c.breakY === s.year, onClick: function () { bump(key); var r = q.fn(); var m0 = liveMain() || main(); c.acc[m0].f += Math.round(total() * U.randf(0.005, 0.02)); sync(); done(r); } }); });
       if (TL.nano && TL.nano.on() && liveMain() && c.breakY !== s.year) {
         items.push({
@@ -334,9 +468,28 @@ TL.social = (function () {
           }
         });
       }
+
+      items.push({ section: 'Your Accounts' });
+      ids.forEach(function (id) {
+        var a = c.acc[id];
+        items.push({ icon: picon(id), label: pname(id) + (a.ver ? ' ✔️' : ''), sub: big(a.f) + ' followers' + (live(id) ? ' · ' + U.plural(a.yr || 0, 'post') + ' this year' : ' · shut down'), onClick: function () { account(id); } });
+      });
+      var more = PLATS.filter(function (p) { return live(p[0]) && !c.acc[p[0]]; });
+      if (more.length) items.push({ icon: '➕', label: 'Join another platform', sub: more.map(function (p) { return pname(p[0]); }).join(', '), onClick: function () { ui().choose('➕ Join a platform', 'Where next?', more.map(function (p) { return { label: picon(p[0]) + ' ' + pname(p[0]) + ': ' + p[5], fn: function () { join(p[0]); } }; })); } });
+
+      items.push({ section: '🔥 Trending Now' });
+      topics().forEach(function (t) { items.push({ icon: t.icon, label: t.t, sub: 'Post about ' + t.what + (t.serious ? ' · handle with care' : t.risky ? ' · divisive' : ''), disabled: count('sp_topic') >= 2 || c.breakY === s.year || !liveMain(), onClick: function () { topicPost(t); } }); });
+      if (!liveMain()) items.push({ info: true, html: '<p class="small muted">All my accounts are on platforms nobody uses anymore. Join a new one to post.</p>' });
+
+      items.push({ section: 'Grow' });
+      items.push({ icon: '🎯', label: c.niche ? 'Change my niche' : 'Pick a niche', sub: c.niche ? 'Now: ' + c.niche + ' · brands pay more for a clear niche' : 'Focused accounts grow faster and get better deals', onClick: pickNiche });
+      var ol = offers();
+      items.push({ icon: '🤝', label: 'Brand deals', sub: ol.length ? U.plural(ol.length, 'offer') + ' this year' : f < 5000 ? 'Brands start calling around 5K followers' : 'No offers right now', disabled: !ol.length, onClick: deals });
+      if (f >= 1000) items.push({ icon: '🤖', label: 'Buy followers', sub: 'Cheap, fast, and it shows', disabled: count('sp_buy') > 0, onClick: buy });
+      if (c.acc.tw && s.year >= 2023 && !c.acc.tw.ver) items.push({ icon: '✔️', label: 'Buy a blue check on X', right: E.fmt(E.$(96)) + '/yr', onClick: function () { E.addMoney(-E.$(96)); c.acc.tw.ver = s.year; c.paidCheck = 1; done('I paid for a blue check. Some people respect it; most people roast it.'); } });
+
       items.push({ section: 'Me' });
-      items.push({ icon: '👥', label: 'My timeline', sub: 'What friends and family are posting', onClick: timeline });
-      items.push({ icon: '📰', label: 'My feed', sub: c.feed.length ? U.plural(c.feed.length, 'recent post') : 'Nothing posted yet', onClick: feedView });
+      items.push({ icon: '📰', label: 'My posts', sub: c.feed.length ? U.plural(c.feed.length, 'recent post') : 'Nothing posted yet', onClick: feedView });
       items.push({ icon: '📊', label: 'Analytics', sub: 'Growth, engagement and best posts', onClick: analytics });
       items.push({ icon: '🌀', label: 'Doomscroll', sub: 'Lose an hour (or four)', disabled: count('sp_doom') > 0, onClick: doomscroll });
       items.push({ icon: '🧘', label: c.breakY === s.year ? 'On a break this year' : 'Take a social media break', sub: 'Better mood, slower growth', disabled: c.breakY === s.year, onClick: function () { c.breakY = s.year; E.stat('happy', 6); E.stat('health', 2); done(good('I logged off for the year. I slept better and read actual books. 🧘')); } });

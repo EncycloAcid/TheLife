@@ -208,8 +208,313 @@ TL.world = (function () {
     ].filter(function (c) { return !c.disabled; }) };
   } });
 
+  // ====================================================================
+  // LIVING WORLD & NPC FAMILY TREES
+  // Every character has a life, family tree, and circle outside of you.
+  // ====================================================================
+  function pushWorldFeed(entry) {
+    var s = S();
+    if (!s) return;
+    s.worldFeed = s.worldFeed || [];
+    entry.id = entry.id || U.uid();
+    entry.y = entry.y || s.year;
+    s.worldFeed.unshift(entry);
+    if (s.worldFeed.length > 35) s.worldFeed.length = 35;
+  }
+
+  function makeMiniNpc(opts) {
+    opts = opts || {};
+    var g = opts.gender || (U.chance(0.5) ? 'M' : 'F');
+    var p = E.makePerson({ gender: g, age: Math.max(0, opts.age != null ? opts.age : U.rand(20, 45)), role: 'friend' });
+    if (opts.last) p.last = opts.last;
+    if (opts.job) p.job = opts.job;
+    if (opts.alive === false) p.alive = false;
+    return {
+      id: U.uid(),
+      first: p.first,
+      last: p.last,
+      gender: p.gender,
+      age: p.age,
+      alive: p.alive !== false,
+      job: p.age < 18 ? (p.age < 5 ? 'Toddler' : 'Student') : (p.job || 'Worker'),
+      traits: (p.traits || []).slice(0, 2),
+      looks: p.looks || 60,
+      money: p.money || 0,
+      celeb: opts.celeb || null,
+      real: !!opts.real
+    };
+  }
+
+  function ensureNpcWorld(p) {
+    if (!p || p.fam) return p && p.fam;
+    var s = S(), y = s.year;
+    var fam = { parents: [], siblings: [], partner: null, kids: [], friends: [], history: [] };
+    // Reuse player's parents if p is the player's sibling.
+    if (p.role === 'sibling') {
+      E.people(['mother', 'father'], true).forEach(function (par) {
+        fam.parents.push({ id: par.id, first: par.first, last: par.last, gender: par.gender, age: par.age, alive: par.alive, job: par.job, existing: true });
+      });
+    } else {
+      var dadAge = p.age + U.rand(22, 34), momAge = p.age + U.rand(20, 32);
+      fam.parents.push(makeMiniNpc({ gender: 'M', age: dadAge, last: p.last, alive: dadAge < 88 && U.chance(dadAge < 70 ? 0.9 : 0.45) }));
+      fam.parents.push(makeMiniNpc({ gender: 'F', age: momAge, last: p.last, alive: momAge < 90 && U.chance(momAge < 72 ? 0.92 : 0.5) }));
+    }
+    // Siblings (0–3)
+    var nSib = U.pick([0, 1, 1, 2, 2, 3]);
+    for (var i = 0; i < nSib; i++) {
+      var sa = U.clamp(p.age + U.rand(-7, 7), 1, 90);
+      if (sa === p.age) sa = Math.max(1, sa + (U.chance(0.5) ? 2 : -2));
+      fam.siblings.push(makeMiniNpc({ age: sa, last: p.last, alive: sa < 85 || U.chance(0.5) }));
+    }
+    // Partner outside of player (for non-partner adult NPCs)
+    var isMyLove = ['partner', 'fiance', 'spouse'].indexOf(p.role) >= 0;
+    if (!isMyLove && p.age >= 19 && p.alive && U.chance(p.age >= 28 ? 0.42 : 0.25)) {
+      var pg = U.chance(0.9) ? (p.gender === 'M' ? 'F' : 'M') : p.gender;
+      var pt = makeMiniNpc({ gender: pg, age: U.clamp(p.age + U.rand(-5, 5), 18, 85), alive: true });
+      pt.married = p.age >= 25 && U.chance(0.55);
+      pt.since = Math.max(y - U.rand(1, 12), y - Math.max(1, p.age - 18));
+      fam.partner = pt;
+    }
+    // Children if older
+    if (!isMyLove && p.age >= 24 && U.chance(p.age >= 34 ? 0.45 : 0.2)) {
+      var nKids = U.pick([1, 1, 2]);
+      for (var k = 0; k < nKids; k++) {
+        var ka = U.clamp(p.age - U.rand(21, 34), 0, Math.max(0, p.age - 18));
+        fam.kids.push(makeMiniNpc({ age: ka, last: p.last, alive: true }));
+      }
+    }
+    // Inner circle / close friends (real stars if celebrity!)
+    if (p.celeb && TL.celebs && TL.celebs.realPool) {
+      var realFriends = TL.celebs.realPool(null).filter(function (c) {
+        return c.first !== p.first && c.last !== p.last;
+      });
+      var sameKind = realFriends.filter(function (c) { return c.celeb && c.celeb.kind === p.celeb.kind; });
+      var pool = sameKind.length >= 2 ? sameKind : realFriends;
+      U.shuffle(pool.slice()).slice(0, 3).forEach(function (c) {
+        fam.friends.push({
+          id: U.uid(), first: c.first, last: c.last, gender: c.gender, age: c.age, alive: true,
+          job: c.job, traits: (c.traits || []).slice(), looks: c.looks, money: c.money,
+          celeb: { kind: c.celeb.kind, icon: c.celeb.icon, fame: c.celeb.fame, bio: c.celeb.bio || '' },
+          real: true
+        });
+      });
+    }
+    while (fam.friends.length < 2 && p.age >= 8) {
+      fam.friends.push(makeMiniNpc({ age: U.clamp(p.age + U.rand(-4, 4), 6, 85), alive: true }));
+    }
+    p.fam = fam;
+    return fam;
+  }
+
+  function meetRelative(host, rel, relationWord) {
+    if (!rel || !rel.alive) return;
+    var existing = (S().people || []).filter(function (q) {
+      return q.id === rel.id || (q.first === rel.first && q.last === rel.last && q.alive);
+    })[0];
+    if (existing) {
+      if (TL.actions && TL.actions.personMenu) return TL.actions.personMenu(existing);
+      return done('I already know ' + existing.first + ' ' + existing.last + '.');
+    }
+    var np = E.makePerson({ gender: rel.gender, age: rel.age, role: 'friend', job: rel.job, money: rel.money || E.$(U.rand(5, 120) * 1000) });
+    np.id = rel.id || U.uid();
+    np.first = rel.first;
+    np.last = rel.last;
+    np.looks = rel.looks || np.looks;
+    if (rel.traits && rel.traits.length) np.traits = rel.traits.slice();
+    if (rel.celeb) { np.celeb = JSON.parse(JSON.stringify(rel.celeb)); np.real = !!rel.real; }
+    np.rel = U.rand(38, 62);
+    np.viaPid = host.id;
+    np.viaRel = relationWord;
+    if (relationWord === 'partner') {
+      np.fam = ensureNpcWorld(np);
+      np.fam.partner = { id: host.id, first: host.first, last: host.last, gender: host.gender, age: host.age, alive: host.alive, job: host.job, married: !!rel.married };
+    }
+    S().people.push(np);
+    E.log('🤝 Through ' + host.first + ', I met their ' + relationWord + ' ' + np.first + ' ' + np.last + '.', 'good');
+    done(good('I met ' + host.first + '\'s ' + relationWord + ', ' + np.first + ' ' + np.last + '! They\'re now in my Relationships — I can hang out with them or even ask them out.'));
+  }
+
+  function npcFamilyMenu(p) {
+    var fam = ensureNpcWorld(p);
+    var full = p.first + (p.last ? ' ' + p.last : '');
+    ui().menu('🌳 ' + full + '\'s World', function () {
+      var items = [];
+      var status = ['partner', 'fiance', 'spouse'].indexOf(p.role) >= 0
+        ? (p.role === 'spouse' ? 'Married to me 💍' : p.role === 'fiance' ? 'Engaged to me 💎' : 'Dating me ❤️')
+        : fam.partner ? ((fam.partner.married ? 'Married to ' : 'Dating ') + fam.partner.first + ' ' + fam.partner.last + ' 💑') : 'Single';
+      items.push({
+        info: true,
+        html: '<p><strong>' + U.esc(full) + '</strong> · Age ' + p.age + ' · ' + U.esc(p.job || 'Unemployed') +
+          '<br><span class="small muted">' + U.esc(status) + ' · Net worth ' + E.fmt(p.money || 0) +
+          (p.traits && p.traits.length ? ' · ' + U.esc(p.traits.join(', ')) : '') +
+          (p.celeb && p.celeb.bio ? '<br>⭐ ' + U.esc(p.celeb.bio) : '') + '</span></p>'
+      });
+
+      if (fam.history && fam.history.length) {
+        items.push({ section: '📰 Recent Life Updates' });
+        fam.history.slice(-5).reverse().forEach(function (h) {
+          items.push({ info: true, html: '<p class="small"><b>' + h.y + '</b> · ' + U.esc(h.text) + '</p>' });
+        });
+      }
+
+      if (fam.partner && ['partner', 'fiance', 'spouse'].indexOf(p.role) < 0) {
+        items.push({ section: fam.partner.married ? '💍 Spouse' : '❤️ Partner' });
+        var pt = fam.partner;
+        items.push({
+          icon: pt.gender === 'M' ? '👨' : '👩',
+          label: pt.first + ' ' + pt.last + ', ' + pt.age,
+          sub: (pt.married ? 'Spouse' : 'Partner') + ' · ' + pt.job + (pt.traits && pt.traits.length ? ' · ' + pt.traits.join(', ') : '') + ' · Tap to meet',
+          right: '👋',
+          onClick: function () { meetRelative(p, pt, 'partner'); }
+        });
+      }
+
+      if (fam.kids && fam.kids.length) {
+        items.push({ section: '👶 Children' });
+        fam.kids.forEach(function (k) {
+          items.push({
+            icon: k.age < 4 ? '👶' : k.age < 13 ? (k.gender === 'M' ? '👦' : '👧') : (k.gender === 'M' ? '👨' : '👩'),
+            label: k.first + ' ' + k.last + ', ' + k.age,
+            sub: k.job + (k.age >= 18 ? ' · Tap to meet' : ''),
+            disabled: k.age < 18,
+            onClick: k.age >= 18 ? function () { meetRelative(p, k, 'child'); } : null
+          });
+        });
+      }
+
+      if (fam.parents && fam.parents.length) {
+        items.push({ section: '👨‍👩 Parents' });
+        fam.parents.forEach(function (par) {
+          items.push({
+            icon: !par.alive ? '🪦' : (par.gender === 'M' ? '👨' : '👩'),
+            label: par.first + ' ' + par.last + (par.alive ? ', ' + par.age : ' (deceased)'),
+            sub: (par.gender === 'M' ? 'Father' : 'Mother') + ' · ' + (par.job || 'Retired') + (par.alive && !par.existing ? ' · Tap to meet' : ''),
+            disabled: !par.alive || !!par.existing,
+            onClick: par.alive && !par.existing ? function () { meetRelative(p, par, par.gender === 'M' ? 'father' : 'mother'); } : null
+          });
+        });
+      }
+
+      if (fam.siblings && fam.siblings.length) {
+        items.push({ section: '🧑‍🤝‍🧑 Siblings' });
+        fam.siblings.forEach(function (sib) {
+          items.push({
+            icon: !sib.alive ? '🪦' : (sib.gender === 'M' ? '👨' : '👩'),
+            label: sib.first + ' ' + sib.last + (sib.alive ? ', ' + sib.age : ' (deceased)'),
+            sub: (sib.gender === 'M' ? 'Brother' : 'Sister') + ' · ' + sib.job + (sib.traits && sib.traits.length ? ' · ' + sib.traits.join(', ') : '') + (sib.alive && sib.age >= 13 ? ' · Tap to meet' : ''),
+            right: sib.alive && sib.age >= 13 ? '👋' : '',
+            disabled: !sib.alive || sib.age < 13,
+            onClick: sib.alive && sib.age >= 13 ? function () { meetRelative(p, sib, sib.gender === 'M' ? 'brother' : 'sister'); } : null
+          });
+        });
+      }
+
+      if (fam.friends && fam.friends.length) {
+        items.push({ section: p.celeb ? '⭐ Famous Inner Circle' : '🤝 Close Friends' });
+        fam.friends.forEach(function (fr) {
+          items.push({
+            icon: fr.celeb ? fr.celeb.icon : (fr.gender === 'M' ? '👨' : '👩'),
+            label: fr.first + (fr.last ? ' ' + fr.last : '') + ', ' + fr.age + (fr.real ? ' ⭐' : ''),
+            sub: fr.job + (fr.celeb && fr.celeb.bio ? ' · ' + fr.celeb.bio : '') + (fr.traits && fr.traits.length ? ' · ' + fr.traits.join(', ') : '') + ' · Tap to meet',
+            right: '👋',
+            onClick: function () { meetRelative(p, fr, 'friend'); }
+          });
+        });
+      }
+      return items;
+    });
+  }
+
+  function yearlyNpcWorld() {
+    var s = S(), y = s.year;
+    if (!s || s.dead || (E.ancient && E.ancient())) return;
+    // Age up initialized NPC family members.
+    (s.people || []).forEach(function (p) {
+      if (!p.fam) return;
+      var fam = p.fam;
+      (fam.parents || []).forEach(function (x) { if (x.alive) { x.age++; if (x.age > 78 && U.chance(0.08)) x.alive = false; } });
+      (fam.siblings || []).forEach(function (x) { if (x.alive) { x.age++; if (x.age > 80 && U.chance(0.05)) x.alive = false; } });
+      (fam.kids || []).forEach(function (x) { if (x.alive) { x.age++; if (x.age === 18) x.job = 'College Student'; } });
+      if (fam.partner && fam.partner.alive) { fam.partner.age++; if (fam.partner.age > 82 && U.chance(0.06)) fam.partner.alive = false; }
+      (fam.friends || []).forEach(function (x) { if (x.alive) x.age++; });
+    });
+
+    // Autonomous life progression for 2–3 living NPCs outside the player.
+    var pool = U.shuffle((s.people || []).filter(function (p) {
+      return p.alive && p.age >= 18 && ['friend', 'best friend', 'sibling', 'coworker', 'ex', 'former classmate', 'former coworker'].indexOf(p.role) >= 0;
+    }));
+    pool.slice(0, 3).forEach(function (p) {
+      if (!U.chance(0.45)) return;
+      var fam = ensureNpcWorld(p);
+      var full = p.first + (p.last ? ' ' + p.last : '');
+      var handle = '@' + (p.first + (p.last || '')).toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (p.celeb && U.chance(0.45)) {
+        var headline = U.pick([
+          'just announced a massive new project and fans are losing it!',
+          'was spotted at an exclusive Paris after-party.',
+          'won a major industry award last night 🏆',
+          'is trending worldwide after a surprise cameo.'
+        ]);
+        fam.history.push({ y: y, text: headline });
+        pushWorldFeed({ icon: p.celeb.icon, who: full, handle: handle, text: headline, kind: 'celeb', pid: p.id });
+        return;
+      }
+      if (!fam.partner && p.age >= 20 && U.chance(0.35)) {
+        var pg = U.chance(0.9) ? (p.gender === 'M' ? 'F' : 'M') : p.gender;
+        fam.partner = makeMiniNpc({ gender: pg, age: U.clamp(p.age + U.rand(-4, 4), 18, 75), alive: true });
+        fam.partner.since = y;
+        var t1 = 'Started dating ' + fam.partner.first + ' ' + fam.partner.last + ' 💕';
+        fam.history.push({ y: y, text: t1 });
+        pushWorldFeed({ icon: '💕', who: full, handle: handle, text: 'Hard-launched my new relationship with ' + fam.partner.first + '! 💕', kind: 'npc', pid: p.id });
+      } else if (fam.partner && !fam.partner.married && U.chance(0.3)) {
+        fam.partner.married = true;
+        p.news = [y, 'married'];
+        var t2 = 'Married ' + fam.partner.first + ' ' + fam.partner.last + ' 💍';
+        fam.history.push({ y: y, text: t2 });
+        pushWorldFeed({ icon: '💍', who: full, handle: handle, text: 'Just got married to ' + fam.partner.first + '! Best day of my life 💍🥂', kind: 'npc', pid: p.id });
+      } else if (fam.partner && fam.partner.married && p.age >= 22 && p.age <= 42 && fam.kids.length < 3 && U.chance(0.25)) {
+        var baby = makeMiniNpc({ age: 0, last: p.last, alive: true });
+        fam.kids.push(baby);
+        p.news = [y, 'baby'];
+        var t3 = 'Welcomed baby ' + baby.first + ' 👶';
+        fam.history.push({ y: y, text: t3 });
+        pushWorldFeed({ icon: '👶', who: full, handle: handle, text: 'Welcome to the world, baby ' + baby.first + '! 👶💛', kind: 'npc', pid: p.id });
+      } else if (fam.partner && U.chance(0.18)) {
+        var exName = fam.partner.first;
+        fam.partner = null;
+        var t4 = 'Broke up with ' + exName + ' 💔';
+        fam.history.push({ y: y, text: t4 });
+        pushWorldFeed({ icon: '💔', who: full, handle: handle, text: exName + ' and I decided to go our separate ways. Focusing on myself this year.', kind: 'npc', pid: p.id });
+      } else {
+        p.news = [y, 'promo'];
+        var t5 = 'Got a big promotion at work 📈';
+        fam.history.push({ y: y, text: t5 });
+        pushWorldFeed({ icon: '📈', who: full, handle: handle, text: 'Some personal news: just got promoted! So grateful for this chapter 🥂', kind: 'npc', pid: p.id });
+      }
+      if (fam.history.length > 12) fam.history.shift();
+    });
+
+    // Ambient real-celebrity world gossip in the feed (zero pop-ups!).
+    if (y >= 2005 && TL.celebs && TL.celebs.realPool && U.chance(0.75)) {
+      var stars = TL.celebs.realPool(null);
+      if (stars.length >= 2) {
+        var a = U.pick(stars), b = U.pick(stars);
+        if (a !== b) {
+          var gossip = U.pick([
+            a.first + ' ' + a.last + ' and ' + b.first + ' ' + b.last + ' were spotted leaving dinner together in Beverly Hills 👀',
+            a.first + ' ' + a.last + ' just dropped a surprise announcement that broke the internet 🔥',
+            'Rumors are swirling about a secret collab between ' + a.first + ' ' + a.last + ' and ' + b.first + ' ' + b.last + ' ✨',
+            a.first + ' ' + a.last + ' made headlines after a fiery interview clip went viral 🎙️'
+          ]);
+          pushWorldFeed({ icon: '🗞️', who: 'PopCultureDaily', handle: '@popculturedaily', text: gossip, kind: 'world' });
+        }
+      }
+    }
+  }
+
   return {
     checkChallenges: checkChallenges, challengesMenu: challengesMenu, challengeItems: challengeItems, starCount: starCount, CHALLENGES: CHALLENGES,
-    spa: spa, fishing: fishing, gardening: gardening, shoppingMenu: shoppingMenu, dnaTest: dnaTest, sue: sue
+    spa: spa, fishing: fishing, gardening: gardening, shoppingMenu: shoppingMenu, dnaTest: dnaTest, sue: sue,
+    ensureNpcWorld: ensureNpcWorld, npcFamilyMenu: npcFamilyMenu, yearlyNpcWorld: yearlyNpcWorld, pushWorldFeed: pushWorldFeed
   };
 })();

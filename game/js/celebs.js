@@ -174,6 +174,13 @@ TL.celebs = (function () {
     var couple = ensureCouple(c);
     E.stat('happy', 12); E.fame(4);
     E.log(c.celeb.icon + ' ' + couple + ' is the internet\'s new power couple: I\'m dating ' + c.first + ' ' + c.last + ', the ' + c.job.toLowerCase() + '!', 'good');
+    if (TL.world && TL.world.pushWorldFeed) {
+      TL.world.pushWorldFeed({
+        icon: '💞', who: 'TabloidWire', handle: '@tabloidwire',
+        text: 'BREAKING: ' + me().first + ' ' + me().last + ' and ' + c.first + ' ' + c.last + ' are officially dating! Fans are already calling them #' + couple + ' 🔥',
+        kind: 'player'
+      });
+    }
     return done(good(how + ' ' + c.first + ' ' + c.last + ' and I are officially dating! ' + c.celeb.icon + '💕'));
   }
 
@@ -502,13 +509,174 @@ TL.celebs = (function () {
     var p = E.partner && E.partner();
     return p && p.celeb && p.alive && ['partner', 'fiance', 'spouse'].indexOf(p.role) >= 0 ? p : null;
   }
+  function celebPopupCount() {
+    return (S().pending || []).filter(function (x) { return /^(celeb_|spot_|st_)/.test(x.id); }).length;
+  }
+  function queueCeleb(id, data) {
+    var s = S();
+    if (celebPopupCount() >= 1) return false;
+    if ((s.pending || []).some(function (x) { return x.id === id; })) return false;
+    s.pending.push({ id: id, data: data || {} });
+    return true;
+  }
+  function careerPerkLabel(p) {
+    if (!p || !p.celeb) return '';
+    var kd = kind(p.celeb.kind);
+    if (!kd) return 'VIP Fame & Press Access';
+    return {
+      acting: '🎬 Hollywood & Acting Doors',
+      music: '🎤 Studio & Music Industry Access',
+      hoops: '🏀 Courtside & Pro Sports Circle',
+      sports: '🏆 VIP Sports & Endorsement Network',
+      model: '📸 High-Fashion & Brand Deals',
+      creator: '📱 Viral Clout & Media Circle',
+      business: '💻 Venture Capital & Mogul Network'
+    }[kd.ind] || '⭐ VIP Fame & Press Access';
+  }
+  function bigNightLabel(k) {
+    return {
+      movie: 'Walk their movie premiere red carpet', tv: 'Attend the Emmys together', director: 'Attend Cannes Film Festival',
+      pop: 'Go backstage at their stadium tour', rap: 'Hit their album release after-party', rb: 'Attend the Grammys together',
+      rock: 'Go backstage at their arena show', country: 'Walk the CMA Awards carpet', kpop: 'Attend their Seoul showcase VIP',
+      nba: 'Sit courtside at their big game', nfl: 'Watch from their VIP stadium suite', soccer: 'Sit VIP at their championship match',
+      tennis: 'Sit in their players’ box at a major', f1: 'Join them in the F1 Paddock Club', boxer: 'Sit ringside at their title fight',
+      mma: 'Sit cageside at their main event', sport: 'Walk the ESPYs red carpet',
+      model: 'Attend the Met Gala together', designer: 'Sit front row at Paris Fashion Week', chef: 'Host a private Michelin tasting',
+      comedian: 'Attend their comedy special taping', reality: 'Film a cameo on their show', influencer: 'Co-host a viral livestream',
+      tech: 'Join them at their keynote & gala'
+    }[k] || 'Attend a VIP gala together';
+  }
+  function partnerItems(p) {
+    if (!p || !p.celeb) return [];
+    var ya = S().yearActs || (S().yearActs = {});
+    var used = function (k) { return ya[k] || 0; };
+    var use = function (k) { ya[k] = (ya[k] || 0) + 1; };
+    var items = [];
+    var couple = ensureCouple(p);
+    var kd = kind(p.celeb.kind);
+    var bigKey = 'celebbig' + p.id;
+    items.push({
+      icon: p.celeb.icon,
+      label: bigNightLabel(p.celeb.kind),
+      sub: used(bigKey) ? 'Done this year' : 'Fame, rel & press boost',
+      disabled: !!used(bigKey),
+      onClick: function () {
+        use(bigKey);
+        E.rel(p, U.rand(6, 12)); E.fame(U.rand(2, 4)); E.stat('happy', 6);
+        if (S().year >= 2008) S().followers = (S().followers || 0) + p.celeb.fame * U.rand(120, 400);
+        if (TL.spotlight) TL.spotlight.image(2);
+        if (TL.world && TL.world.pushWorldFeed) {
+          TL.world.pushWorldFeed({
+            icon: '✨', who: 'PopCultureDaily', handle: '@popculturedaily',
+            text: '#' + couple + ' stole the show tonight as ' + me().first + ' joined ' + p.first + ' ' + p.last + ' in the spotlight! 📸',
+            kind: 'player'
+          });
+        }
+        done(good('I went with ' + p.first + ' to ' + bigNightLabel(p.celeb.kind).toLowerCase() + '. Cameras couldn\'t stop flashing! ✨'));
+      }
+    });
+    var jetKey = 'celebjet' + p.id;
+    var jetCost = (p.money || 0) >= E.$(5e7) ? 0 : E.$(25000);
+    items.push({
+      icon: '✈️',
+      label: 'Private jet getaway',
+      sub: used(jetKey) ? 'Done this year' : (jetCost ? E.fmt(jetCost) : p.first + ' is covering the jet'),
+      disabled: !!used(jetKey),
+      onClick: function () {
+        if (jetCost && S().money < jetCost) return done(bad('I can\'t afford a private jet right now.'));
+        if (jetCost) E.addMoney(-jetCost);
+        use(jetKey);
+        var dest = U.pick(['Monaco', 'Lake Como', 'St. Barts', 'Aspen', 'Kyoto', 'Amalfi Coast', 'Bora Bora']);
+        E.rel(p, U.rand(8, 15)); E.stat('happy', 10); E.stat('health', 3); E.fame(1);
+        done(good('We flew private to ' + dest + ' for a weekend away from the noise. ' + p.first + ' couldn\'t stop smiling. ✈️🥂'));
+      }
+    });
+    var doorKey = 'celebdoor' + p.id;
+    items.push({
+      icon: '🚪',
+      label: 'Leverage their connections',
+      sub: used(doorKey) ? 'Done this year' : careerPerkLabel(p),
+      disabled: !!used(doorKey),
+      onClick: function () {
+        use(doorKey);
+        var s = S(), ind = kd ? kd.ind : '';
+        if (ind === 'acting' && s.acting && !s.acting.retired) {
+          s.acting.rep = U.clamp((s.acting.rep || 0) + 6, 0, 100); E.fame(2);
+          return done(good(p.first + ' introduced me to top casting directors and studio heads. Acting reputation +6! 🎬'));
+        }
+        if (ind === 'music' && s.music && !s.music.retired) {
+          var fans = Math.round(p.celeb.fame * U.rand(1500, 4500));
+          if (TL.music && TL.music.addFans) TL.music.addFans(fans); else s.music.fans += fans;
+          s.music.buzz = U.clamp((s.music.buzz || 0) + 10, 0, 100);
+          return done(good(p.first + ' shouted out my music and got me into an A-list studio. Huge buzz! 🎤'));
+        }
+        if (ind === 'business') {
+          var grant = E.$(U.rand(150, 600) * 1000);
+          E.addMoney(grant); E.fame(1);
+          return done(good(p.first + ' introduced me to Silicon Valley investors and landed me a ' + E.fmt(grant) + ' advisory deal! 💻'));
+        }
+        if (s.job && typeof s.job.perf === 'number') {
+          s.job.perf = U.clamp(s.job.perf + 12, 0, 100); E.fame(1);
+          return done(good(p.first + '\'s name opened every door in the building. My job performance jumped! 📈'));
+        }
+        var bonus = E.$(U.rand(40, 200) * 1000);
+        E.addMoney(bonus); E.fame(2);
+        return done(good(p.first + ' got me an exclusive VIP appearance and brand intro worth ' + E.fmt(bonus) + '. 🌟'));
+      }
+    });
+    var circleKey = 'celebcircle' + p.id;
+    items.push({
+      icon: '🥂',
+      label: 'Meet their famous inner circle',
+      sub: used(circleKey) ? 'Done this year' : 'Get introduced to another real celebrity',
+      disabled: !!used(circleKey),
+      onClick: function () {
+        use(circleKey);
+        var pool = realPool(null).filter(function (c) {
+          return celebKey(c) !== celebKey(p) && !(S().people || []).some(function (q) { return celebKey(q) === celebKey(c); });
+        });
+        var same = pool.filter(function (c) { return c.celeb && c.celeb.kind === p.celeb.kind; });
+        var star = U.pick(same.length ? same : pool);
+        if (!star) return done('Everyone in ' + p.first + '\'s circle was out of town this year.');
+        star.id = U.uid(); star.role = 'friend'; star.rel = U.rand(45, 68); star.viaPid = p.id; star.viaRel = 'celebrity friend';
+        S().people.push(star);
+        E.fame(1); E.rel(p, 3);
+        E.log('🥂 Through ' + p.first + ', I became friends with ' + star.first + ' ' + star.last + ' (' + star.job + ').', 'good');
+        done(good(p.first + ' introduced me to ' + star.first + ' ' + star.last + ' (' + star.job + ')! They\'re now in my Relationships. 🌟'));
+      }
+    });
+    var dblKey = 'celebdbl' + p.id;
+    items.push({
+      icon: '🍽️',
+      label: 'Double date with another star couple',
+      sub: used(dblKey) ? 'Done this year' : 'Dinner at an A-list hotspot',
+      disabled: !!used(dblKey),
+      onClick: function () {
+        use(dblKey);
+        var pool = realPool(null).filter(function (c) { return celebKey(c) !== celebKey(p); });
+        var other = pool.length ? U.pick(pool) : null;
+        var who2 = other ? (other.first + ' ' + other.last) : 'another famous couple';
+        E.rel(p, U.rand(5, 10)); E.stat('happy', 6); E.fame(2);
+        if (TL.world && TL.world.pushWorldFeed) {
+          TL.world.pushWorldFeed({
+            icon: '🍽️', who: 'TabloidWire', handle: '@tabloidwire',
+            text: '#' + couple + ' was spotted on a legendary double date with ' + who2 + ' in Beverly Hills last night! 🥂',
+            kind: 'player'
+          });
+        }
+        done(good('We had an unforgettable double date with ' + who2 + '. Everyone was talking about the table by morning! 🍽️✨'));
+      }
+    });
+    return items;
+  }
+
   function yearly() {
     if (!available()) return;
     var s = S(), p = famous();
     if (p) {
       var fame = U.clamp(Math.round(p.celeb.fame || 20), 20, 100);
       var lowFame = s.fame < 50;
-      ensureCouple(p);
+      var couple = ensureCouple(p);
       E.fame(Math.round(fame / 30));
       if (s.year >= 2008) s.followers = (s.followers || 0) + fame * U.rand(50, 200);
       p.celeb.fame = U.clamp(fame + U.rand(-4, 3), 20, 100);
@@ -516,24 +684,38 @@ TL.celebs = (function () {
         E.rel(p, -3);
         if (U.chance(0.3)) E.log('💸 I can\'t keep up with ' + p.first + '\'s celebrity lifestyle.', 'bad');
       }
-      if (U.chance(0.5)) s.pending.push({ id: U.pick(['celeb_paps', 'celeb_carpet', 'celeb_rumor']), data: { pid: p.id } });
-      if (!s.prison && U.chance(0.25)) s.pending.push({ id: 'celeb_collab', data: { pid: p.id } });
-      if (!s.prison && U.chance(0.12)) s.pending.push({ id: 'celeb_scandal', data: { pid: p.id } });
+      // At most 1 celebrity partner pop-up (~28% chance); otherwise ambient buzz in feed/log!
+      if (!s.prison && U.chance(0.28)) {
+        var r = U.rand(1, 100);
+        if (r <= 45) queueCeleb(U.pick(['celeb_paps', 'celeb_carpet', 'celeb_rumor']), { pid: p.id });
+        else if (r <= 80) queueCeleb('celeb_collab', { pid: p.id });
+        else queueCeleb('celeb_scandal', { pid: p.id });
+      } else if (U.chance(0.45) && TL.world && TL.world.pushWorldFeed) {
+        TL.world.pushWorldFeed({
+          icon: '💞', who: 'PopCultureDaily', handle: '@popculturedaily',
+          text: U.pick([
+            '#' + couple + ' was voted Fan Favorite Power Couple of ' + s.year + '! 💕',
+            'Paparazzi caught ' + me().first + ' and ' + p.first + ' ' + p.last + ' laughing over coffee in Malibu ☕📸',
+            'Fans are obsessed with ' + p.first + ' and ' + me().first + '\'s latest red-carpet look ✨'
+          ]),
+          kind: 'player'
+        });
+      }
     }
     // Famous and single: a star may make the first move.
-    else if (!E.partner() && me().age >= 18 && s.fame >= 50 && U.chance(0.12)) s.pending.push({ id: 'celeb_dm', data: {} });
+    else if (!E.partner() && me().age >= 18 && s.fame >= 50 && U.chance(0.08)) queueCeleb('celeb_dm', {});
     var exes = s.people.filter(function (q) {
       if (!q.celeb || q.role !== 'ex') return false;
       if (q.celeb.exSince == null) q.celeb.exSince = s.year;
       return s.year - q.celeb.exSince <= 10;
     });
-    if (exes.length && U.chance(0.1)) {
+    if (exes.length && U.chance(0.08)) {
       var ex = U.pick(exes);
-      s.pending.push({ id: 'celeb_ex', data: { pid: ex.id } });
+      queueCeleb('celeb_ex', { pid: ex.id });
     }
-    // Real stars cross my path: often if I'm famous or in the business, now and then for anyone.
-    var a = me().age, ch = a < 10 ? 0 : s.fame >= 50 || myIndustry() ? 0.3 : s.fame >= 20 ? 0.12 : 0.03;
-    if (!s.prison && U.chance(ch)) s.pending.push({ id: 'celeb_meet', data: {} });
+    // Real stars cross my path: throttled so being famous doesn't spam pop-ups.
+    var a = me().age, ch = a < 10 ? 0 : s.fame >= 50 || myIndustry() ? 0.12 : s.fame >= 20 ? 0.08 : 0.03;
+    if (!s.prison && U.chance(ch)) queueCeleb('celeb_meet', {});
   }
 
   var defs = TL.events.defs;
@@ -654,6 +836,6 @@ TL.celebs = (function () {
     realMusician: realMusician, starsMenu: starsMenu, realStar: realStar,
     available: available, unlocked: unlocked, lockReason: lockReason,
     menu: menu, yearly: yearly, make: make, odds: odds, ensureCouple: ensureCouple,
-    realPool: realPool
+    realPool: realPool, partnerItems: partnerItems, careerPerkLabel: careerPerkLabel
   };
 })();
