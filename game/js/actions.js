@@ -95,7 +95,7 @@ TL.actions = (function () {
       if (me().age >= 5) meet.push({ icon: '🤝', label: 'Make a new friend', sub: 'Put yourself out there', onClick: makeFriend });
       if (TL.ancient && TL.ancient.on() && me().age >= 15 && !E.partner() && TL.ancient.st().cls !== 'slave') meet.push({ icon: '💍', label: 'Ask my family to find a match', sub: TL.ancient.txt('matchSub'), onClick: function () { if (S().yearActs.r_match) return done(nope('My family is still searching.')); S().yearActs.r_match = 1; if (!U.chance(0.6)) return done('My family couldn\'t find a suitable match this year.'); S().pending.push({ id: TL.ancient.txt('matchEvent'), data: {} }); ui().runPending(); } });
       if (me().age >= 16 && !S().prison && (!TL.history || TL.history.exists('dating'))) meet.push({ icon: '💘', label: 'Dating app', sub: 'Find someone special', onClick: datingApp });
-      if (me().age >= 18 && !S().prison && TL.celebs && TL.celebs.available()) meet.push({ icon: '⭐', label: 'Celebrity dating', sub: TL.celebs.unlocked() ? 'Movie stars, pop stars, athletes, models' : TL.celebs.lockReason(), disabled: !TL.celebs.unlocked(), onClick: TL.celebs.menu });
+      if (me().age >= 18 && !S().prison && TL.celebs && TL.celebs.available()) meet.push({ icon: '⭐', label: 'Celebrity dating', sub: TL.celebs.unlocked() ? '500+ stars across film, music, sports, fashion & tech' : TL.celebs.lockReason(), disabled: !TL.celebs.unlocked(), onClick: TL.celebs.menu });
       if (TL.celebs && (S().metStars || []).length) meet.push({ icon: '🤳', label: 'Stars I\'ve met', sub: U.plural(S().metStars.length, 'star sighting'), onClick: TL.celebs.starsMenu });
       var at = -1;
       items.forEach(function (it, k) { if (at < 0 && it.section && ['School & Work', 'Others', 'Pets'].indexOf(it.section) >= 0) at = k; });
@@ -123,18 +123,21 @@ TL.actions = (function () {
     ui().menu(p.first + ' ' + p.last, function () { var its = personItems(p); return TL.mind ? TL.mind.wrap(p, its) : its; });
   }
   function chatWith(p) {
-    ui().prompt('💬 Chat with ' + p.first, 'What would you like to say to ' + p.first + '?', '', function (message) {
+    var full = p.first + (p.last ? ' ' + p.last : '');
+    ui().prompt('💬 Chat with ' + p.first, 'What would you like to say to ' + full + '?', '', function (message) {
       if (!message) return;
       var turns = chatTurns[p.id] || [];
       var previous = turns.map(function (turn) { return me().first + ': ' + turn.user + '\n' + p.first + ': ' + turn.reply; }).join('\n');
-      var era = TL.history && TL.history.eraName ? TL.history.eraName(S().year) : 'modern day';
-      var context = 'Person: ' + p.first + ' is my ' + E.relWord(p) + ', age ' + p.age + ', gender ' + (p.gender === 'M' ? 'male' : 'female') + ', relationship score ' + p.rel + '/100. ' +
-        'Player: ' + me().first + ', age ' + me().age + '. Country: ' + E.countryName(S().country) + '. Year: ' + S().year + ' (' + era + ').';
+      var traits = p.traits && p.traits.length ? ', traits: ' + p.traits.join(', ') : '';
+      var celebInfo = p.celeb ? ', famous ' + (p.job || 'celebrity') + ' (fame ' + p.celeb.fame + '/100' + (p.celeb.bio ? ', ' + p.celeb.bio : '') + (p.celeb.couple ? ', power couple "' + p.celeb.couple + '"' : '') + ')' : (p.job ? ', job: ' + p.job : '');
+      var context = 'Person: ' + full + ' is my ' + E.relWord(p) + ', age ' + p.age + ', gender ' + (p.gender === 'M' ? 'male' : 'female') +
+        ', relationship score ' + p.rel + '/100' + traits + celebInfo + '.\n' +
+        (TL.nano.context ? TL.nano.context() : ('Player: ' + me().first + ', age ' + me().age + '. Country: ' + E.countryName(S().country) + '. Year: ' + S().year + '.'));
       var prompt = context + '\n\n' + (previous ? 'Previous chat:\n' + previous + '\n\n' : '') +
-        me().first + ': ' + message + '\nReply naturally as ' + p.first + ', keeping the conversation friendly and grounded in this life.';
+        me().first + ': ' + message + '\nReply naturally in character as ' + full + ', reflecting their personality and grounded in this life.';
       ui().toast('Generating…');
       var s0 = S(), y0 = s0.year;
-      TL.nano.ask(prompt, 144, function (reply) {
+      TL.nano.ask(prompt, 180, function (reply) {
         if (!currentNanoLife(s0, y0)) return;
         if (!reply) { ui().toast('Gemini Nano couldn\'t answer right now.'); return; }
         turns.push({ user: message, reply: reply });
@@ -151,7 +154,7 @@ TL.actions = (function () {
           { label: 'Reply', fn: function () { chatWith(p); } },
           { label: 'Done' }
         ]);
-      }, 80);
+      }, 85);
     }, 240);
   }
   function personItems(p) {
@@ -1457,10 +1460,11 @@ TL.actions = (function () {
     var s0 = S(), y0 = s0.year;
     var logs = s0.log || [], latest = logs[logs.length - 1] || { entries: [] };
     var logText = (latest.entries || []).map(function (entry) { return entry.t; }).join('\n').slice(0, 2500);
-    var prompt = 'Write a first-person diary entry of about 90 words, as ' + s0.me.first + ' at age ' + s0.me.age + ' in ' + E.countryName(s0.country) + ' during ' + y0 + '. ' +
+    var ctxLine = TL.nano.context ? TL.nano.context() + '\n' : '';
+    var prompt = ctxLine + 'Write a first-person diary entry of about 100 words, as ' + s0.me.first + ' at age ' + s0.me.age + ' in ' + E.countryName(s0.country) + ' during ' + y0 + '. ' +
       'Reflect only on this year\'s events and feelings; do not invent major life events.\n\nThis year\'s life log:\n' + logText;
     ui().toast('Generating…');
-    TL.nano.ask(prompt, 160, function (entry) {
+    TL.nano.ask(prompt, 220, function (entry) {
       diaryInProgress = false;
       if (!currentNanoLife(s0, y0)) return;
       if (!entry) { ui().toast('Gemini Nano couldn\'t answer right now.'); return; }
@@ -1473,7 +1477,26 @@ TL.actions = (function () {
       E.save();
       ui().refresh();
       ui().safeAlert('📔 My diary', entry);
-    }, 90);
+    }, 100);
+  }
+  function aiLifeCoach() {
+    ui().prompt('✨ AI Life Advisor', 'Ask Gemini Nano for advice on your career, love life, money, or next move (or leave blank for a full check-in):', '', function (q) {
+      var s0 = S(), y0 = s0.year;
+      var question = String(q || '').trim() || 'Give me honest, encouraging advice on what I should focus on next in my life.';
+      var prompt = (TL.nano.context ? TL.nano.context() + '\n\n' : '') +
+        'The player asks their life advisor: "' + question + '"\n' +
+        'Give specific, grounded, encouraging advice tailored to their current stats, career, fame, money, and relationships.';
+      ui().toast('Thinking…');
+      TL.nano.ask(prompt, 240, function (advice) {
+        if (!currentNanoLife(s0, y0)) return;
+        if (!advice) { ui().toast('Gemini Nano couldn\'t answer right now.'); return; }
+        if (!used('aicoach')) { use('aicoach'); E.stat('happy', 2); E.save(); ui().refresh(); }
+        ui().safeChoose('✨ AI Life Advisor', advice, [
+          { label: 'Ask another question', fn: aiLifeCoach },
+          { label: 'Thanks!' }
+        ]);
+      }, 100);
+    }, 220);
   }
   function activitiesMenu() {
     if (TL.ancient && TL.ancient.on()) return TL.ancient.activitiesMenu();
@@ -1490,6 +1513,7 @@ TL.actions = (function () {
       items.push({ icon: '🏋️', label: 'Gym', disabled: a < 12, sub: a < 12 ? 'Age 12+' : '', onClick: function () { var f = ease('gym'); m.athl = U.clamp(m.athl + Math.round(U.rand(3, 6) * f), 0, 100); E.stat('health', 4 * f); E.stat('looks', 2 * f); if (U.chance(0.04)) { E.addCondition('Broken Arm'); return done(bad('I dropped a dumbbell and broke my arm!')); } done('I worked out at the gym. 💪'); } });
       items.push({ icon: '📚', label: 'Library', onClick: function () { var f = ease('lib'); E.stat('smarts', U.rand(2, 5) * f); done('I read ' + U.pick(['a mystery novel', 'a history book', 'a science book', 'a biography', 'a book of poetry', 'a self-help book', 'a comic book']) + ' at the library.'); } });
       items.push({ icon: '🧘', label: 'Meditate', disabled: a < 8, onClick: function () { var f = ease('med'); E.stat('happy', U.rand(5, 10) * f); E.stat('health', 1.5 * f); done('I meditated and feel at peace. 🧘'); } });
+      if (a >= 12 && TL.nano && TL.nano.on()) items.push({ icon: '✨', label: 'AI Life Advisor', sub: 'Ask Gemini Nano for personalized life advice', onClick: aiLifeCoach });
       if (!used('diary') && !diaryInProgress && TL.nano && TL.nano.on()) items.push(diaryItem());
       if (S().diary && S().diary.length) items.push(readDiaryItem());
       items.push({ icon: '🚶', label: 'Go for a walk', onClick: function () { var f = ease('walk'); E.stat('health', 3 * f); E.stat('happy', 4 * f); if (U.chance(0.05)) { var amt = E.$(U.rand(5, 50)); E.addMoney(amt); return done(good('I went for a walk and found ' + E.fmt(amt) + ' on the ground!')); } done('I went for a walk around ' + U.pick(['the park', 'the neighborhood', 'the lake', 'downtown']) + '.'); } });
@@ -1583,12 +1607,52 @@ TL.actions = (function () {
   function therapy() {
     var c = E.$(200);
     if (me().age >= 18 && !afford(c)) return done(noMoney(c));
-    if (me().age >= 18) E.addMoney(-c);
-    var f = diminish('therapy');
-    E.stat('happy', U.rand(4, 10) * f);
-    var mental = S().conditions.filter(function (n) { var i = D.illness(n); return i && i.therapy; });
-    if (mental.length && U.chance(0.3 * f)) { E.removeCondition(mental[0]); return done(good('Therapy helped me overcome my ' + E.illLow(mental[0]) + '.')); }
-    done('I talked through my feelings with a therapist.');
+    function finishTherapy(note) {
+      if (me().age >= 18) E.addMoney(-c);
+      var f = diminish('therapy');
+      E.stat('happy', U.rand(4, 10) * f);
+      var mental = S().conditions.filter(function (n) { var i = D.illness(n); return i && i.therapy; });
+      if (mental.length && U.chance(0.3 * f)) {
+        E.removeCondition(mental[0]);
+        return done(good((note ? note + '\n\n' : '') + 'Therapy helped me overcome my ' + E.illLow(mental[0]) + '.'));
+      }
+      done(note || 'I talked through my feelings with a therapist.');
+    }
+    if (TL.nano && TL.nano.on()) {
+      ui().choose('🛋️ Therapist', 'How would you like to spend your session?', [
+        { label: '✨ Talk it out (Gemini Nano)', fn: function () {
+          ui().prompt('🛋️ Therapy session', 'What is on your mind today?', '', function (topic) {
+            if (!topic) return finishTherapy();
+            var s0 = S(), y0 = s0.year;
+            var conds = S().conditions.length ? ' Conditions: ' + S().conditions.join(', ') + '.' : '';
+            var prompt = (TL.nano.context ? TL.nano.context() : '') + conds + '\n\n' +
+              'The player says to their therapist: "' + topic + '"\n' +
+              'Reply warmly and constructively as a supportive therapist in a life simulation game.';
+            ui().toast('Listening…');
+            TL.nano.ask(prompt, 200, function (reply) {
+              if (!currentNanoLife(s0, y0)) return;
+              if (!reply) return finishTherapy();
+              if (me().age >= 18) E.addMoney(-c);
+              var f = diminish('therapy');
+              E.stat('happy', U.rand(5, 11) * f);
+              var mental = S().conditions.filter(function (n) { var i = D.illness(n); return i && i.therapy; });
+              var healed = '';
+              if (mental.length && U.chance(0.35 * f)) {
+                E.removeCondition(mental[0]);
+                healed = '\n\n✨ Therapy helped me overcome my ' + E.illLow(mental[0]) + '.';
+              }
+              E.log('🛋️ I had a meaningful therapy session.');
+              E.save();
+              ui().refresh();
+              ui().safeAlert('🛋️ Therapist', reply + healed);
+            }, 90);
+          }, 240);
+        } },
+        { label: '⚡ Quick session', fn: function () { finishTherapy(); } }
+      ]);
+      return;
+    }
+    finishTherapy();
   }
   function surgeryMenu() {
     var procs = [['👃', 'Nose job', 6000, 8], ['💋', 'Lip fillers', 1500, 4], ['🧖', 'Botox', 800, 3], ['🦷', 'Veneers', 15000, 7], ['🪞', 'Facelift', 12000, 10], ['🍑', 'Body contouring', 9000, 8], ['👁️', 'Eyelid surgery', 5000, 5], ['💇', 'Hair transplant', 10000, 6]];

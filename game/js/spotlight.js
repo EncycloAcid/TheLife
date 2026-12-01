@@ -449,6 +449,34 @@ TL.spotlight = (function () {
           ask(r.text);
         } };
       });
+      if (TL.nano && TL.nano.on()) {
+        options.push({
+          label: '✨ Give your own answer (Gemini Nano)',
+          fn: function () {
+            ui().prompt('🎤 Live on ' + show, question.text, '', function (customAnswer) {
+              var ans = String(customAnswer || '').trim();
+              if (!ans) { ask(prefix); return; }
+              commit();
+              var s0 = S(), y0 = s0.year;
+              var score = U.clamp(Math.round(scoreAnswer(type, 'honest') + 8), 0, 100);
+              var r = reaction(type, score, show);
+              points += r.points; highest = Math.max(highest, score);
+              var prompt = (TL.nano.context ? TL.nano.context() + '\n' : '') +
+                'The player is a guest on ' + show + ' (' + typeName(type) + ').\n' +
+                'Host asked: "' + question.text + '"\n' +
+                'Guest answered: "' + ans + '"\n' +
+                'Write a lively 1-2 sentence reaction from the host and studio audience.';
+              ui().toast('Live on air…');
+              TL.nano.ask(prompt, 110, function (aiReaction) {
+                if (S() !== s0 || s0.year !== y0 || s0.dead) return;
+                var reactText = aiReaction || r.text;
+                records.push({ topic: topic, style: 'custom', answer: ans, score: score, reaction: reactText });
+                ask(reactText);
+              }, 40);
+            }, 180);
+          }
+        });
+      }
       if (question.hostile) options.push({ label: '🚪 Walk off the set', fn: function () {
         commit();
         image(-5); E.fame(3);

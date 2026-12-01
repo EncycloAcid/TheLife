@@ -298,6 +298,42 @@ TL.social = (function () {
       if (lu.length || pr.length) items.push({ section: 'Share' });
       lu.forEach(function (u) { items.push({ icon: u.icon, label: 'Post about ' + u.what, sub: 'Family and friends will love it', disabled: c.breakY === s.year || !liveMain(), onClick: function () { shareLife(u); } }); });
       pr.forEach(function (q, i) { var key = 'sp_promo' + i; items.push({ icon: q.icon, label: q.label, sub: q.sub, disabled: count(key) > 0 || c.breakY === s.year, onClick: function () { bump(key); var r = q.fn(); var m0 = liveMain() || main(); c.acc[m0].f += Math.round(total() * U.randf(0.005, 0.02)); sync(); done(r); } }); });
+      if (TL.nano && TL.nano.on() && liveMain() && c.breakY !== s.year) {
+        items.push({
+          icon: '✨',
+          label: 'Write a custom post (Gemini Nano)',
+          sub: count('sp_aipost') >= 2 ? 'Posted twice this year' : 'Write anything and see live fan replies',
+          disabled: count('sp_aipost') >= 2,
+          onClick: function () {
+            var platId = liveMain();
+            ui().prompt('✨ Post on ' + pname(platId), 'What do you want to post to your ' + big(total()) + ' followers?', '', function (text) {
+              var body = String(text || '').trim();
+              if (!body) return;
+              var s0 = S(), y0 = s0.year;
+              bump('sp_aipost');
+              var a = c.acc[platId];
+              var gain = Math.max(5, Math.round(total() * U.randf(0.01, 0.04) + (s.fame || 0) * U.rand(20, 120)));
+              a.f += gain; a.yr = (a.yr || 0) + 1; a.posts = (a.posts || 0) + 1;
+              c.feed.push({ y: y0, p: platId, t: body.slice(0, 120), g: gain });
+              if (c.feed.length > 40) c.feed.shift();
+              sync();
+              var prompt = (TL.nano.context ? TL.nano.context() + '\n' : '') +
+                'Platform: ' + pname(platId) + ', Handle: ' + handle() + ', Followers: ' + big(total()) + (c.niche ? ', Niche: ' + c.niche : '') + '.\n' +
+                'The player posted: "' + body + '"\n' +
+                'Write 2-3 short, lively social media comments from followers reacting to this post.';
+              ui().toast('Posting…');
+              TL.nano.ask(prompt, 150, function (replies) {
+                if (S() !== s0 || s0.year !== y0 || s0.dead) return;
+                E.log('📱 Posted on ' + pname(platId) + ' (+' + big(gain) + ' followers).');
+                E.save();
+                ui().refresh();
+                var out = 'Posted on ' + pname(platId) + ' (+' + big(gain) + ' followers)!' + (replies ? '\n\nTop replies:\n' + replies : '');
+                ui().safeAlert('📱 ' + pname(platId), out);
+              }, 65);
+            }, 200);
+          }
+        });
+      }
       items.push({ section: 'Me' });
       items.push({ icon: '👥', label: 'My timeline', sub: 'What friends and family are posting', onClick: timeline });
       items.push({ icon: '📰', label: 'My feed', sub: c.feed.length ? U.plural(c.feed.length, 'recent post') : 'Nothing posted yet', onClick: feedView });

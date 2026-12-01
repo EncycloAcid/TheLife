@@ -187,21 +187,22 @@ TL.ui = (function () {
     } catch (e) { }
   }
   function settingsMenu() {
-    var nanoBridge = TL.nano && TL.nano.bridge ? TL.nano.bridge() : null;
-    if (nanoBridge && TL.nano && typeof TL.nano.recheck === 'function') TL.nano.recheck();
+    var hasNano = !!(TL.nano && TL.nano.available && TL.nano.available());
+    if (hasNano && typeof TL.nano.recheck === 'function') TL.nano.recheck();
     menu('Settings', function () {
       var g = E.loadGlobal(), st = g.settings || {}, size = st.textSize || 16, theme = st.theme || 'system';
       function set(key, val) { g.settings = g.settings || {}; g.settings[key] = val; E.saveGlobal(g); applySettings(); renderSheet(); }
       var nanoRows = [];
-      if (nanoBridge) {
+      if (hasNano) {
         var nanoStatus = TL.nano.status(), models = TL.nano.models(), selectedModel = null;
+        var prog = TL.nano.downloadProgress ? TL.nano.downloadProgress() : { pct: -1 };
         models.forEach(function (model) { if (model.selected) selectedModel = model; });
         selectedModel = selectedModel || models[0] || null;
         function statusLabel(status) {
           if (status === 'available') return 'Available';
-          if (status === 'downloading') return 'Downloading…';
+          if (status === 'downloading') return prog && prog.pct >= 0 ? 'Downloading… ' + prog.pct + '%' : 'Downloading…';
           if (status === 'downloadable') return 'Download needed';
-          if (status === 'unsupported') return 'Not available on this phone';
+          if (status === 'unsupported') return 'Not available on this device';
           if (status === 'error') return 'Couldn\'t check';
           return 'Checking…';
         }
@@ -217,9 +218,9 @@ TL.ui = (function () {
         if (nanoStatus === 'error') detail = TL.nano.lastError() || (selectedModel && selectedModel.error) || '';
         else if (selectedModel && selectedModel.model) detail = selectedModel.model;
         else if (selectedModel && selectedModel.error) detail = selectedModel.error;
-        nanoRows.push({ section: 'On-device AI' });
+        nanoRows.push({ section: 'On-device AI (Google Gemini Nano)' });
         nanoRows.push({ icon: statusIcon(nanoStatus), label: statusLabel(nanoStatus), sub: selectedLabel + (detail ? ' · ' + detail : '') });
-        if (models.length) {
+        if (models.length > 1) {
           nanoRows.push({
             icon: '🧠', label: 'Model', sub: selectedLabel,
             onClick: function () {
@@ -229,7 +230,7 @@ TL.ui = (function () {
                   label: model.label + ' — ' + statusLabel(model.status) + (info ? ' (' + info + ')' : ''),
                   fn: function () {
                     if (model.status === 'unsupported') {
-                      toast('That model isn\'t available on this phone');
+                      toast('That model isn\'t available on this device');
                       return;
                     }
                     TL.nano.select(model.id);
@@ -241,9 +242,9 @@ TL.ui = (function () {
           });
         }
         if (nanoStatus === 'available') {
-          nanoRows.push({ icon: '✨', label: 'Use Gemini Nano', sub: 'Generate replies on this device', toggle: st.ai !== false, onClick: function () { set('ai', st.ai === false); } });
+          nanoRows.push({ icon: '✨', label: 'Use Gemini Nano', sub: 'Chat, celebrity DMs, interviews, social replies, therapist, advisor, diary & life story', toggle: st.ai !== false, onClick: function () { set('ai', st.ai === false); } });
         } else if (nanoStatus === 'downloadable') {
-          nanoRows.push({ icon: '⬇️', label: 'Download Gemini Nano', sub: 'Download ' + selectedLabel, onClick: function () { try { nanoBridge.download(); } catch (e) { } renderSheet(); } });
+          nanoRows.push({ icon: '⬇️', label: 'Download Gemini Nano', sub: 'Download ' + selectedLabel + ' on this device', onClick: function () { TL.nano.download(); renderSheet(); } });
         }
         nanoRows.push({ icon: '🔄', label: 'Check again', sub: 'Refresh model availability', onClick: function () { TL.nano.recheck(); toast('Checking Gemini Nano…'); } });
       }
@@ -880,14 +881,14 @@ TL.ui = (function () {
       (year.entries || []).forEach(function (entry) { if (entry && entry.t) entries.push(entry.t); });
     });
     var logText = entries.join('\n');
-    if (logText.length > 2500) logText = logText.slice(0, 1000) + '\n…\n' + logText.slice(-1500);
-    var promptText = 'Write a warm, family-friendly eulogy of about 150 words for this person. Use the obituary and chronological life log as your only factual sources.\n\nObituary:\n' +
+    if (logText.length > 2800) logText = logText.slice(0, 1200) + '\n…\n' + logText.slice(-1600);
+    var promptText = 'Write a warm, family-friendly eulogy of about 170 words for this person. Use the obituary and chronological life log as your only factual sources.\n\nObituary:\n' +
       obituary() + '\n\nChronological life log:\n' + logText;
     toast('Generating…');
-    TL.nano.ask(promptText, 240, function (story) {
+    TL.nano.ask(promptText, 360, function (story) {
       if (!story) { toast('Gemini Nano couldn\'t answer right now.'); return; }
       safeAlert('✨ AI life story', story);
-    }, 150);
+    }, 170);
   }
   function deathScreen() {
     Array.prototype.forEach.call(document.querySelectorAll('.confetti'), function (el) { el.remove(); }); // no party at a funeral

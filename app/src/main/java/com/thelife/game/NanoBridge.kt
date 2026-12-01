@@ -74,6 +74,12 @@ class NanoBridge(
     @Volatile
     private var currentStatus = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) "checking" else "unsupported"
 
+    @Volatile
+    private var downloadedBytes: Long = 0L
+
+    @Volatile
+    private var totalDownloadBytes: Long = 0L
+
     suspend fun checkAll() {
         if (!checkLock.compareAndSet(false, true)) return
         try {
@@ -135,6 +141,21 @@ class NanoBridge(
     fun status(): String = currentStatus
 
     @JavascriptInterface
+    fun downloadProgress(): String = try {
+        val total = totalDownloadBytes
+        val done = downloadedBytes
+        val pct = if (total > 0L) ((done * 100L) / total).coerceIn(0L, 100L).toInt() else -1
+        JSONObject()
+            .put("bytes", done)
+            .put("total", total)
+            .put("pct", pct)
+            .put("downloading", downloadLock.get())
+            .toString()
+    } catch (_: Throwable) {
+        "{}"
+    }
+
+    @JavascriptInterface
     fun models(): String = try {
         val selected = selectedId
         JSONArray().apply {
@@ -190,6 +211,8 @@ class NanoBridge(
             }
             if (!downloadLock.compareAndSet(false, true)) return
             val option = selectedOption()
+            downloadedBytes = 0L
+            totalDownloadBytes = 0L
             option.status = "downloading"
             option.error = ""
             postSelectedStatus(option)
@@ -198,13 +221,21 @@ class NanoBridge(
                 try {
                     option.client.download().collect { status ->
                         when (status) {
-                            is DownloadStatus.DownloadStarted,
+                            is DownloadStatus.DownloadStarted -> {
+                                totalDownloadBytes = status.bytesToDownload
+                                downloadedBytes = 0L
+                                option.status = "downloading"
+                                option.error = ""
+                                postSelectedStatus(option)
+                            }
                             is DownloadStatus.DownloadProgress -> {
+                                downloadedBytes = status.totalBytesDownloaded
                                 option.status = "downloading"
                                 option.error = ""
                                 postSelectedStatus(option)
                             }
                             DownloadStatus.DownloadCompleted -> {
+                                if (totalDownloadBytes > 0L) downloadedBytes = totalDownloadBytes
                                 option.status = "available"
                                 option.error = ""
                                 postSelectedStatus(option)
@@ -235,6 +266,11 @@ class NanoBridge(
 
     @JavascriptInterface
     fun generate(id: String?, prompt: String?, maxTokens: Int) {
+        generateWithTemp(id, prompt, maxTokens, 0.8f)
+    }
+
+    @JavascriptInterface
+    fun generateWithTemp(id: String?, prompt: String?, maxTokens: Int, temp: Float) {
         val requestId = id.orEmpty()
         try {
             val option = selectedOption()
@@ -242,12 +278,13 @@ class NanoBridge(
                 postResult(requestId, false, "")
                 return
             }
-            val input = prompt.orEmpty().take(12000)
+            val input = prompt.orEmpty().take(16000)
+            val clampedTemp = if (temp.isFinite()) temp.coerceIn(0.1f, 1.5f) else 0.8f
             activity.lifecycleScope.launch {
                 try {
                     val response = option.client.generateContent(
                         generateContentRequest(TextPart(input)) {
-                            temperature = 0.8f
+                            temperature = clampedTemp
                             maxOutputTokens = maxTokens.coerceIn(1, 256)
                         }
                     )
@@ -259,6 +296,15 @@ class NanoBridge(
             }
         } catch (_: Throwable) {
             postResult(requestId, false, "")
+        }
+    }
+
+    fun close() {
+        options.forEach { option ->
+            try {
+                option.client.close()
+            } catch (_: Throwable) {
+            }
         }
     }
 
