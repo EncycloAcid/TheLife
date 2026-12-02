@@ -843,7 +843,7 @@ TL.ui = (function () {
   function menuItem(it) {
     var el;
     if (it.section) { el = document.createElement('div'); el.className = 'section'; el.textContent = it.section; return el; }
-    if (it.info) { el = document.createElement('div'); el.className = 'info'; el.innerHTML = it.html; return el; }
+    if (it.info) { el = document.createElement('div'); el.className = it.cls || 'info'; el.innerHTML = it.html; if (it.mount) it.mount(el); return el; }
     el = document.createElement('button');
     el.className = 'item' + (it.disabled ? ' disabled' : '') + (it.danger ? ' danger' : '');
     var html = '<span class="i-ico">' + (it.icon || '•') + '</span><span class="i-main"><span class="i-label">' + U.esc(it.label) + '</span>';

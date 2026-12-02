@@ -1887,6 +1887,464 @@ TL.social = (function () {
     });
   }
 
+  // ------------------------------------------------------------ NATIVE SOCIAL MEDIA APP UI
+  var activeTab = 'feed';
+
+  function fmtPost(t) {
+    return U.esc(String(t || '')).replace(/(#[A-Za-z0-9_]+|@[A-Za-z0-9_.]+)/g, '<span class="soc-tag">$1</span>');
+  }
+
+  function initials(name) {
+    var parts = String(name || '?').trim().split(/\s+/);
+    return ((parts[0] ? parts[0][0] : '') + (parts[1] ? parts[1][0] : '')).toUpperCase() || '?';
+  }
+
+  function submitInlinePost(text) {
+    var s = S(), c = st(), id = liveMain();
+    var body = String(text || '').trim();
+    if (!body) return;
+    if (!id) return done(nope('Join an active platform first.'));
+    if (c.breakY === s.year) return done(nope('I\'m on a social media break this year.'));
+    if (count('sp_custom') >= 4) return done(nope('I\'ve posted enough custom posts this year.'));
+    bump('sp_custom');
+    var a = c.acc[id];
+    var bm = buzzMult();
+    var viral = U.chance(U.clamp(0.14 * bm, 0.08, 0.45));
+    var likes = Math.round((a.f * engagement() * 2.4 + (s.fame || 0) * 55 + U.rand(25, 250)) * bm * (viral ? U.rand(8, 36) : 1));
+    var gain = Math.max(10, Math.round(likes * U.randf(0.05, 0.13)));
+    a.f += gain; a.yr++; a.posts++;
+    if (viral) E.fame(2);
+    var pt = celebPartner();
+    addFeedPost({ y: s.year, p: id, t: body.slice(0, 180), l: likes, c: viral ? 'GOING VIRAL RN 🚀' : U.pick(COMMENTS_GOOD), v: viral ? 1 : 0 });
+    if (viral || s.fame >= 30 || pt) {
+      pushWorld({ icon: '📱', who: me().first + ' ' + me().last, handle: handle(), kind: 'player', text: body.slice(0, 140) });
+    }
+    sync();
+    E.log('📱 Posted on ' + pname(id) + ': "' + body.slice(0, 60) + '" (+' + big(gain) + ' followers).');
+    E.save();
+    if (ui().toast) ui().toast((viral ? '🚀 VIRAL! ' : '📱 Posted! ') + big(likes) + ' likes · +' + big(gain) + ' followers', viral ? 'good' : '');
+    if (ui().refreshSheet) ui().refreshSheet();
+  }
+
+  function buildStories() {
+    var s = S(), c = st(), seen = c.seenStories && c.seenStories.y === s.year ? c.seenStories.ids : (c.seenStories = { y: s.year, ids: {} }).ids;
+    var list = [{ id: 'me', add: true, ico: '➕', name: 'Your Story', ring: 'add' }];
+    var pt = celebPartner();
+    if (pt) {
+      var cpl = coupleTag(pt);
+      list.push({
+        id: 'pt_' + pt.id, ico: pt.celeb.icon || '💞', name: pt.first, ring: seen['pt_' + pt.id] ? 'seen' : 'celeb',
+        who: pt.first + ' ' + pt.last + ' ✔️', person: pt,
+        text: U.pick([
+          'Backstage right now — wishing ' + handle() + ' was here ❤️ #' + cpl,
+          'Date night fit check with ' + handle() + ' ✨📸',
+          'Can\'t believe #' + cpl + ' is still trending 😭❤️'
+        ])
+      });
+    }
+    list.push({
+      id: 'popcrave', ico: '🚨', name: 'PopCrave', ring: seen.popcrave ? 'seen' : '',
+      who: 'PopCrave ✔️',
+      text: pt ? 'POLL: Are #' + coupleTag(pt) + ' the cutest couple of ' + s.year + '? 94% voted YES! 🔥'
+        : (trend() ? 'EVERYONE is doing ' + trend() + ' right now — have you posted yours yet? 🔥' : 'Celebrity news is heating up across timelines today! 🍿')
+    });
+    var fr = s.people.filter(function (p) { return p.alive && p.age >= 13 && p.id !== (pt && pt.id) && /best friend|friend|sibling/.test(p.role); }).slice(0, 3);
+    fr.forEach(function (p) {
+      list.push({
+        id: 'fr_' + p.id, ico: initials(p.first + ' ' + p.last), name: p.first, ring: seen['fr_' + p.id] ? 'seen' : '',
+        who: p.first + ' ' + p.last, person: p,
+        text: U.pick(['Coffee run before work ☕', 'Weekend vibes with the crew ✨', 'Throwback pic from last summer 📸', 'Who\'s free tonight?? 👀'])
+      });
+    });
+    return list;
+  }
+
+  function watchStory(stItem) {
+    var s = S(), c = st();
+    if (stItem.add) {
+      var id = liveMain('ig') || liveMain('snap') || liveMain();
+      if (!id) return done(nope('Join an active platform first.'));
+      if (count('sp_story') >= 2) return done(nope('I already posted two stories this year.'));
+      bump('sp_story');
+      var a = c.acc[id];
+      var views = Math.round((a.f * engagement() * 2.2 + U.rand(20, 150)) * buzzMult());
+      var gain = Math.max(5, Math.round(views * 0.04));
+      a.f += gain; a.yr++; sync();
+      if (ui().toast) ui().toast('📸 Story posted! ' + big(views) + ' views · +' + big(gain) + ' followers', 'good');
+      if (ui().refreshSheet) ui().refreshSheet();
+      return;
+    }
+    (c.seenStories = c.seenStories && c.seenStories.y === s.year ? c.seenStories : { y: s.year, ids: {} }).ids[stItem.id] = 1;
+    ui().choose('⭕ ' + stItem.who + '\'s Story', '“' + stItem.text + '”', [
+      { label: '❤️ React with a heart', fn: function () { if (stItem.person) E.rel(stItem.person, 2); if (ui().toast) ui().toast('Sent ❤️ to ' + stItem.who + '\'s story'); if (ui().refreshSheet) ui().refreshSheet(); } },
+      { label: '🔥 Reply "fire!!"', fn: function () { if (stItem.person) E.rel(stItem.person, 3); if (ui().toast) ui().toast('Replied to ' + stItem.who + '\'s story'); if (ui().refreshSheet) ui().refreshSheet(); } },
+      { label: 'Close', fn: function () { if (ui().refreshSheet) ui().refreshSheet(); } }
+    ]);
+  }
+
+  function buildTimelineFeed() {
+    var s = S(), c = st(), out = [];
+    // 1. Player's own recent posts (newest first)
+    c.feed.slice(-6).reverse().forEach(function (p) {
+      out.push({
+        key: 'my_' + p.id, mine: true, postObj: p,
+        who: me().first + ' ' + me().last, handle: handle(),
+        ver: accounts().some(function (id) { return c.acc[id].ver; }),
+        av: initials(me().first + ' ' + me().last), avCls: '',
+        plat: pname(p.p, p.y), y: p.y, text: p.t,
+        likes: p.l || 0, reps: p.rep || 0, cmts: p.cmts || (p.replies ? p.replies.length : 1),
+        preview: p.pinned ? '📌 ' + p.pinned : (p.replies && p.replies[0] ? p.replies[0].who + ': "' + p.replies[0].text + '"' : p.c),
+        viral: !!p.v, bad: !!p.bad
+      });
+    });
+    // 2. World & Buzz feed
+    (s.worldFeed || []).slice(0, 12).forEach(function (w) {
+      var baseL = Math.max(180, (s.fame || 10) * 920 + ((w.id || 'a').charCodeAt(0) * 193));
+      out.push({
+        key: 'wf_' + w.id, mine: false, person: w.pid ? E.person(w.pid) : null,
+        who: w.who || 'Feed', handle: w.handle || '@feed',
+        ver: /PopCrave|DeuxMoi|Tabloid|Fashion|Daily|TMZ|✔️/.test(w.who || ''),
+        av: w.icon || initials(w.who), avCls: w.kind === 'player' ? 'celeb' : 'news',
+        plat: w.kind === 'player' ? '🔴 Buzz' : '🌍 World', y: w.y || s.year, text: w.text,
+        likes: baseL, reps: Math.round(baseL * 0.16), cmts: Math.round(baseL * 0.04),
+        viral: w.kind === 'player'
+      });
+    });
+    // 3. Friends & Family posts
+    var NEWS_POSTS = { promo: 'Some personal news: I got promoted! 🥂', laidoff: 'Laid off today. If anyone hears of anything, let me know 🙏', newjob: 'First day at the new job! 💼', married: 'Just married 💍', baby: 'Welcome to the world, little one 👶', moved: 'New city, new me 🧳', health: 'Rough few weeks, but I\'m on the mend 💛', retired: 'Officially retired! 🎉' };
+    s.people.filter(function (p) { return p.alive && p.age >= 13 && /friend|sibling|mother|father|partner|spouse|child/.test(p.role); }).slice(0, 4).forEach(function (p) {
+      var news = p.news && s.year - p.news[0] <= 1 ? NEWS_POSTS[p.news[1]] : null;
+      var txt = news || (p.celeb ? 'Shooting something huge this week 🎬✨ #' + coupleTag(p) : U.pick(['Best weekend in a long time ☀️', 'Grateful for my people ❤️', 'Busy week at work ☕', 'Throwback to good times 📸']));
+      var l0 = p.celeb ? Math.round((p.celeb.fame || 50) * 4200) : U.rand(18, 240);
+      out.push({
+        key: 'fr_' + p.id + '_' + s.year, mine: false, person: p,
+        who: p.first + ' ' + p.last, handle: '@' + (p.first + p.last).toLowerCase().replace(/[^a-z0-9]/g, ''),
+        ver: !!p.celeb, av: p.celeb ? (p.celeb.icon || '⭐') : initials(p.first + ' ' + p.last),
+        avCls: p.celeb ? 'celeb' : 'friend', plat: TL.actions.roleLabel ? TL.actions.roleLabel(p) : p.role,
+        y: s.year, text: txt, likes: l0, reps: Math.round(l0 * 0.09), cmts: Math.max(2, Math.round(l0 * 0.05))
+      });
+    });
+    return out;
+  }
+
+  function renderPostCardHTML(post, likedMap) {
+    var stL = likedMap[post.key] || {};
+    var likeCount = post.likes + (stL.liked ? 1 : 0);
+    var repCount = post.reps + (stL.reposted ? 1 : 0);
+    return '<div class="soc-post' + (post.viral ? ' viral' : '') + (post.bad ? ' bad' : '') + '" data-key="' + U.esc(post.key) + '">' +
+      '<div class="soc-p-head">' +
+        '<div class="soc-av-sm ' + (post.avCls || '') + '">' + U.esc(post.av) + '</div>' +
+        '<div class="soc-p-meta">' +
+          '<div class="soc-p-name">' + U.esc(post.who.replace(/\s*✔️/g, '')) + (post.ver ? '<span class="soc-ver">✓</span>' : '') + '</div>' +
+          '<div class="soc-p-hdl">' + U.esc(post.handle) + ' · ' + post.y + '</div>' +
+        '</div>' +
+        '<span class="soc-p-plat">' + U.esc(post.plat) + '</span>' +
+      '</div>' +
+      '<div class="soc-p-body">' + fmtPost(post.text) + '</div>' +
+      (post.preview ? '<div class="soc-p-preview">💬 ' + U.esc(post.preview) + '</div>' : '') +
+      '<div class="soc-actions">' +
+        '<button type="button" class="soc-act' + (stL.liked ? ' liked' : '') + '" data-act="like">' + (stL.liked ? '❤️' : '🤍') + ' ' + big(likeCount) + '</button>' +
+        '<button type="button" class="soc-act" data-act="comment">💬 ' + big(post.cmts) + '</button>' +
+        '<button type="button" class="soc-act' + (stL.reposted ? ' reposted' : '') + '" data-act="repost">🔁 ' + big(repCount) + '</button>' +
+        (post.mine
+          ? '<button type="button" class="soc-act" data-act="manage">⚡ Manage</button>'
+          : '<button type="button" class="soc-act" data-act="roast">🔥 Clap Back</button>') +
+      '</div>' +
+    '</div>';
+  }
+
+  function buildSocialAppItem() {
+    var s = S(), c = st(), ids = accounts(), f = total();
+    var sent = sentiment(), algo = algoStatus(), pt = celebPartner(), unread = unreadCount();
+    var verified = ids.some(function (id) { return c.acc[id].ver; });
+    var likedMap = c.likedMap && c.likedMap.y === s.year ? c.likedMap.m : (c.likedMap = { y: s.year, m: {} }).m;
+    var stories = buildStories();
+    var feedPosts = buildTimelineFeed();
+    var topTrends = topics();
+    var starsList = (TL.celebs && TL.celebs.realPool) ? TL.celebs.realPool(null).slice(0, 6) : [];
+    var myPosts = c.feed.slice().reverse();
+
+    var html = '<div class="soc-wrap">';
+    // Sticky 4-tab App Bar
+    html += '<div class="soc-tabs">' +
+      '<button type="button" class="soc-tab' + (activeTab === 'feed' ? ' active' : '') + '" data-tab="feed">🏠 Feed</button>' +
+      '<button type="button" class="soc-tab' + (activeTab === 'explore' ? ' active' : '') + '" data-tab="explore">🔥 Explore</button>' +
+      '<button type="button" class="soc-tab' + (activeTab === 'inbox' ? ' active' : '') + '" data-tab="inbox">📥 Inbox' + (unread ? '<span class="soc-badge">' + unread + '</span>' : '') + '</button>' +
+      '<button type="button" class="soc-tab' + (activeTab === 'profile' ? ' active' : '') + '" data-tab="profile">👤 Profile</button>' +
+    '</div>';
+
+    if (activeTab === 'feed') {
+      // Stories Bar
+      html += '<div class="soc-stories">' + stories.map(function (st0, idx) {
+        return '<button type="button" class="soc-story" data-story="' + idx + '">' +
+          '<div class="soc-ring ' + (st0.ring || '') + '"><div class="soc-av">' + U.esc(st0.ico) + '</div></div>' +
+          '<span class="soc-story-lbl">' + U.esc(st0.name) + '</span>' +
+        '</button>';
+      }).join('') + '</div>';
+
+      // Celebrity Couple Buzz Hero Banner
+      if (pt) {
+        var cpl = coupleTag(pt);
+        html += '<button type="button" class="soc-banner" data-nav="celebCouple">' +
+          '<span class="soc-banner-ico">💞</span>' +
+          '<span class="soc-banner-txt"><div class="soc-banner-title">#' + U.esc(cpl) + ' Trending · ' + buzzMult().toFixed(1) + 'x Buzz</div>' +
+          '<div class="soc-banner-sub">Soft/Hard launch, Couple Live Q&A, Vlog & Deals with ' + U.esc(pt.first) + ' ›</div></span>' +
+        '</button>';
+      }
+
+      // Inline Quick Composer
+      html += '<div class="soc-composer">' +
+        '<div class="soc-comp-top">' +
+          '<div class="soc-av-sm">' + U.esc(initials(me().first + ' ' + me().last)) + '</div>' +
+          '<textarea class="soc-input" rows="2" maxlength="180" placeholder="' + (c.breakY === s.year ? 'On a social media break this year…' : 'What\'s happening on ' + pname(liveMain() || main()) + '?') + '"' + (c.breakY === s.year ? ' disabled' : '') + '></textarea>' +
+        '</div>' +
+        '<div class="soc-comp-bar">' +
+          '<div class="soc-comp-chips">' +
+            '<button type="button" class="soc-chip" data-quick="reel">🎬 Reel</button>' +
+            '<button type="button" class="soc-chip" data-quick="live">🎥 Live</button>' +
+            '<button type="button" class="soc-chip" data-quick="studio">✨ Studio</button>' +
+          '</div>' +
+          '<button type="button" class="soc-post-btn" data-quick="post"' + (c.breakY === s.year ? ' disabled' : '') + '>Post</button>' +
+        '</div>' +
+      '</div>';
+
+      // Scrollable Social Post Cards
+      feedPosts.forEach(function (post) { html += renderPostCardHTML(post, likedMap); });
+    } else if (activeTab === 'explore') {
+      html += '<div class="section">🔥 Trending Worldwide</div>';
+      topTrends.forEach(function (t, i) {
+        var vol = big(Math.round((8 - i) * 185000 + (s.fame || 10) * 1200));
+        html += '<div class="soc-trend">' +
+          '<div><div class="soc-trend-rank">#' + (i + 1) + ' Trending · ' + U.esc(t.k || 'World') + '</div>' +
+          '<div class="soc-trend-name">' + t.icon + ' ' + U.esc(t.t) + '</div>' +
+          '<div class="soc-trend-vol">' + vol + ' posts</div></div>' +
+          '<button type="button" class="soc-post-btn" data-trend="' + i + '">Post</button>' +
+        '</div>';
+      });
+      html += '<div class="section">🌟 Connect With Celebrities</div>';
+      starsList.forEach(function (st0, i) {
+        html += '<div class="soc-trend">' +
+          '<div><div class="soc-p-name">' + (st0.celeb.icon || '⭐') + ' ' + U.esc(st0.first + ' ' + st0.last) + '<span class="soc-ver">✓</span></div>' +
+          '<div class="soc-trend-vol">' + U.esc(st0.job) + ' · Fame ' + st0.celeb.fame + '</div></div>' +
+          '<button type="button" class="soc-chip" data-star="' + i + '">💌 DM / Tag</button>' +
+        '</div>';
+      });
+      html += '<div class="soc-grid" style="margin-top:4px">' +
+        '<button type="button" class="soc-tile" data-nav="beef"><div class="soc-tile-t">⚔️ Online Beefs</div><div class="soc-tile-s">Start or escalate feuds</div></button>' +
+        '<button type="button" class="soc-tile" data-nav="celebConnect"><div class="soc-tile-t">🌟 Browse More Stars</div><div class="soc-tile-s">Slide into DMs & tags</div></button>' +
+      '</div>';
+    } else if (activeTab === 'inbox') {
+      html += '<div class="section">📥 Direct Messages (' + unread + ' unread)</div>';
+      if (!c.inbox.length) {
+        html += '<div class="soc-post"><div class="soc-p-body muted">No DMs yet. Post content, connect with stars, or date a celebrity to fill your inbox!</div></div>';
+      } else {
+        c.inbox.forEach(function (m, i) {
+          html += '<button type="button" class="soc-dm' + (m.read ? '' : ' unread') + '" data-dm="' + i + '">' +
+            '<div class="soc-av-sm ' + (m.kind === 'celeb_partner' || m.kind === 'celeb_dm' ? 'celeb' : '') + '">' + U.esc(m.icon || '📩') + '</div>' +
+            '<div class="soc-p-meta">' +
+              '<div class="soc-p-name">' + U.esc(m.from) + ' <span class="soc-p-hdl">' + U.esc(m.handle) + ' · ' + m.y + '</span></div>' +
+              '<div class="soc-p-hdl" style="color:var(--text)">' + U.esc(m.text.slice(0, 88)) + (m.text.length > 88 ? '…' : '') + '</div>' +
+            '</div>' +
+            (m.read ? '' : '<span class="soc-dm-dot"></span>') +
+          '</button>';
+        });
+      }
+    } else {
+      // Profile Tab
+      html += '<div class="soc-prof-card">' +
+        '<div class="soc-cover"></div>' +
+        '<div class="soc-prof-body">' +
+          '<div class="soc-prof-top">' +
+            '<div class="soc-prof-av">' + U.esc(initials(me().first + ' ' + me().last)) + '</div>' +
+            '<button type="button" class="soc-prof-edit" data-nav="settings">⚙️ Edit Profile</button>' +
+          '</div>' +
+          '<div class="soc-prof-name">' + U.esc(me().first + ' ' + me().last) + (verified ? '<span class="soc-ver">✓</span>' : '') + '</div>' +
+          '<div class="soc-p-hdl">' + U.esc(handle()) + ' · ' + tier(f) + (c.niche ? ' · ' + c.niche : '') + '</div>' +
+          '<div class="soc-prof-bio">' +
+            (pt ? '💞 ' + U.esc('#' + coupleTag(pt)) + ' · ' : '') +
+            algo.icon + ' ' + algo.label + ' · ' + (engagement() * 100).toFixed(1) + '% engagement' +
+            (c.fanbase ? ' · 📣 ' + U.esc(c.fanbase.name) + ' (' + c.fanbase.loyalty + '/100)' : '') +
+          '</div>' +
+          '<div class="soc-stats">' +
+            '<div><div class="soc-stat-v">' + c.feed.length + '</div><div class="soc-stat-k">Posts</div></div>' +
+            '<div><div class="soc-stat-v">' + big(f) + '</div><div class="soc-stat-k">Followers</div></div>' +
+            '<div><div class="soc-stat-v">' + sent.icon + ' ' + sent.v + '</div><div class="soc-stat-k">' + sent.label + '</div></div>' +
+          '</div>' +
+          '<div class="soc-pills">' +
+            ids.map(function (id) { return '<button type="button" class="soc-pill hi" data-plat="' + id + '">' + picon(id) + ' ' + pname(id) + ' · ' + big(c.acc[id].f) + '</button>'; }).join('') +
+            '<button type="button" class="soc-pill" data-nav="platforms">➕ Platforms</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+      // Creator Empire Quick Tiles
+      html += '<div class="soc-grid">' +
+        (pt ? '<button type="button" class="soc-tile" data-nav="celebCouple"><div class="soc-tile-t">💞 #' + U.esc(coupleTag(pt)) + '</div><div class="soc-tile-s">Couple Buzz Studio</div></button>' : '') +
+        '<button type="button" class="soc-tile" data-nav="deals"><div class="soc-tile-t">💰 Deals & Merch</div><div class="soc-tile-s">' + (offers().length ? offers().length + ' offers' : 'Creator fund & brand') + '</div></button>' +
+        '<button type="button" class="soc-tile" data-nav="podcast"><div class="soc-tile-t">🎙️ ' + (c.podcast ? U.esc(c.podcast.name) : 'Podcast') + '</div><div class="soc-tile-s">' + (c.podcast ? big(c.podcast.listeners) + ' listeners' : 'Start at 25K') + '</div></button>' +
+        '<button type="button" class="soc-tile" data-nav="fanbase"><div class="soc-tile-t">📣 ' + (c.fanbase ? U.esc(c.fanbase.name) : 'Fanbase') + '</div><div class="soc-tile-s">' + (c.fanbase ? 'Loyalty ' + c.fanbase.loyalty + '/100' : 'Name at 50K') + '</div></button>' +
+        '<button type="button" class="soc-tile" data-nav="analytics"><div class="soc-tile-t">📊 Analytics</div><div class="soc-tile-s">Growth & top posts</div></button>' +
+      '</div>';
+
+      html += '<div class="section">📰 Your Posts (' + myPosts.length + ')</div>';
+      if (!myPosts.length) {
+        html += '<div class="soc-post"><div class="soc-p-body muted">No posts yet — switch to Feed to drop your first post!</div></div>';
+      } else {
+        myPosts.slice(0, 12).forEach(function (p) {
+          html += renderPostCardHTML({
+            key: 'my_' + p.id, mine: true, postObj: p,
+            who: me().first + ' ' + me().last, handle: handle(), ver: verified,
+            av: initials(me().first + ' ' + me().last), avCls: '',
+            plat: pname(p.p, p.y), y: p.y, text: p.t,
+            likes: p.l || 0, reps: p.rep || 0, cmts: p.cmts || 1,
+            preview: p.pinned ? '📌 ' + p.pinned : (p.replies && p.replies[0] ? p.replies[0].who + ': "' + p.replies[0].text + '"' : p.c),
+            viral: !!p.v, bad: !!p.bad
+          }, likedMap);
+        });
+      }
+    }
+    html += '</div>';
+
+    var postIndex = {};
+    feedPosts.forEach(function (p) { postIndex[p.key] = p; });
+    myPosts.forEach(function (p) { postIndex['my_' + p.id] = { key: 'my_' + p.id, mine: true, postObj: p, who: me().first + ' ' + me().last, text: p.t, likes: p.l || 0, reps: p.rep || 0 }; });
+
+    return {
+      info: true,
+      cls: 'soc-host',
+      html: html,
+      mount: function (el) {
+        // Tab switching
+        el.querySelectorAll('[data-tab]').forEach(function (b) {
+          b.onclick = function () { activeTab = b.getAttribute('data-tab'); if (ui().refreshSheet) ui().refreshSheet(); };
+        });
+        // Stories
+        el.querySelectorAll('[data-story]').forEach(function (b) {
+          b.onclick = function () { watchStory(stories[Number(b.getAttribute('data-story'))]); };
+        });
+        // Composer
+        var inp = el.querySelector('.soc-input');
+        el.querySelectorAll('[data-quick]').forEach(function (b) {
+          b.onclick = function () {
+            var q = b.getAttribute('data-quick');
+            if (q === 'post') {
+              if (inp && inp.value.trim()) submitInlinePost(inp.value);
+              else if (ui().toast) ui().toast('Type something to post first!');
+            } else if (q === 'reel') {
+              var id = liveMain('tt') || liveMain('ig') || liveMain();
+              if (id) runPost(id, POST_FORMATS[0], false);
+            } else if (q === 'live') {
+              var id2 = liveMain('ig') || liveMain('tt') || liveMain();
+              if (id2) runPost(id2, POST_FORMATS[7], false);
+            } else if (q === 'studio') {
+              createPostMenu();
+            }
+          };
+        });
+        // Navigation buttons
+        el.querySelectorAll('[data-nav]').forEach(function (b) {
+          b.onclick = function () {
+            var n = b.getAttribute('data-nav');
+            if (n === 'celebCouple') celebCoupleMenu();
+            else if (n === 'deals') dealsMenu();
+            else if (n === 'podcast') podcastMenu();
+            else if (n === 'fanbase') fanbaseMenu();
+            else if (n === 'analytics') analytics();
+            else if (n === 'settings') profileAndSettingsMenu();
+            else if (n === 'platforms') platformsMenu();
+            else if (n === 'beef') trendingAndBeefMenu();
+            else if (n === 'celebConnect') celebConnectMenu();
+          };
+        });
+        // Platform pills
+        el.querySelectorAll('[data-plat]').forEach(function (b) {
+          b.onclick = function () { account(b.getAttribute('data-plat')); };
+        });
+        // Trends & Stars in Explore
+        el.querySelectorAll('[data-trend]').forEach(function (b) {
+          b.onclick = function () { topicPost(topTrends[Number(b.getAttribute('data-trend'))]); };
+        });
+        el.querySelectorAll('[data-star]').forEach(function (b) {
+          b.onclick = function () {
+            var st0 = starsList[Number(b.getAttribute('data-star'))];
+            if (!st0) return;
+            var full = st0.first + ' ' + st0.last;
+            var hdl = '@' + full.toLowerCase().replace(/[^a-z0-9]/g, '');
+            ui().choose((st0.celeb.icon || '⭐') + ' ' + full, 'Reach out on social media:', [
+              { label: '💌 Slide into their DMs', fn: function () { interactCelebSocial(st0, 'dm', hdl); } },
+              { label: '📣 Tag them in a viral post', fn: function () { interactCelebSocial(st0, 'tag', hdl); } }
+            ]);
+          };
+        });
+        // DMs in Inbox
+        el.querySelectorAll('[data-dm]').forEach(function (b) {
+          b.onclick = function () { openDM(c.inbox[Number(b.getAttribute('data-dm'))]); };
+        });
+        // Post Card Actions (Like, Comment, Repost, Clap Back, Manage)
+        el.querySelectorAll('.soc-post[data-key]').forEach(function (card) {
+          var key = card.getAttribute('data-key'), post = postIndex[key];
+          if (!post) return;
+          card.querySelectorAll('[data-act]').forEach(function (btn) {
+            btn.onclick = function () {
+              var act = btn.getAttribute('data-act');
+              var stL = likedMap[key] || (likedMap[key] = {});
+              if (act === 'like') {
+                stL.liked = !stL.liked;
+                if (stL.liked && post.person) E.rel(post.person, 1);
+                if (ui().refreshSheet) ui().refreshSheet();
+              } else if (act === 'comment' || act === 'manage') {
+                if (post.mine && post.postObj) openPostThread(post.postObj);
+                else {
+                  var opts = [
+                    { label: '💬 Leave a supportive reply', fn: function () { if (post.person) E.rel(post.person, 3); shiftSentiment(1); done(good('Replied warmly to ' + post.who + '!')); } },
+                    { label: '😂 Drop a funny comment', fn: function () { var id0 = liveMain(); if (id0) { c.acc[id0].f += U.rand(15, 180); sync(); } done('Your comment got hundreds of likes! 😂'); } }
+                  ];
+                  if (TL.nano && TL.nano.on()) {
+                    opts.push({
+                      label: '✨ Write custom reply (Gemini Nano)',
+                      fn: function () {
+                        ui().prompt('💬 Reply to ' + post.who, '“' + post.text + '”', '', function (replyMsg) {
+                          if (!replyMsg) return;
+                          var s0 = S(), y0 = s0.year;
+                          var prompt = (TL.nano.context ? TL.nano.context() + '\n' : '') + post.who + ' posted: "' + post.text + '"\nPlayer replied: "' + replyMsg + '"\nWrite a short realistic reply back.';
+                          if (ui().toast) ui().toast('Sending reply…');
+                          TL.nano.ask(prompt, 120, function (aiRes) {
+                            if (S() !== s0 || s0.year !== y0 || s0.dead) return;
+                            if (post.person) E.rel(post.person, 3);
+                            E.save(); ui().refresh();
+                            (ui().safeAlert || ui().alert || function () {})('💬 ' + post.who, aiRes || (post.who + ' liked your reply!'));
+                          }, 55);
+                        }, 160);
+                      }
+                    });
+                  }
+                  ui().choose('💬 Reply to ' + post.who, '“' + post.text + '”', opts);
+                }
+              } else if (act === 'repost') {
+                if (stL.reposted) return;
+                stL.reposted = true;
+                var idR = liveMain();
+                if (idR) {
+                  var gR = Math.round(total() * U.randf(0.01, 0.025) + 35);
+                  c.acc[idR].f += gR; sync();
+                  addFeedPost({ y: s.year, p: idR, t: 'RT ' + post.who + ': "' + post.text.slice(0, 80) + '"', l: Math.round(gR * 10), c: 'facts!! 🔥' });
+                  if (ui().toast) ui().toast('🔁 Reposted! +' + big(gR) + ' followers', 'good');
+                }
+                if (ui().refreshSheet) ui().refreshSheet();
+              } else if (act === 'roast') {
+                if (post.person) E.rel(post.person, -8);
+                E.karma(-1); E.fame(2); shiftSentiment(-4);
+                var idC = liveMain();
+                if (idC) { c.acc[idC].f += Math.round(total() * 0.025 + 150); sync(); }
+                done(bad('🔥 I clapped back at ' + post.who + ' in the quotes! Screenshots are flying everywhere.'));
+              }
+            };
+          });
+        });
+      }
+    };
+  }
+
   // ------------------------------------------------------------ MAIN HUB MENU
   function menu() {
     if (TL.history && !TL.history.exists('social')) return done(nope(TL.history.notYet('social')));
@@ -1907,97 +2365,26 @@ TL.social = (function () {
         return items;
       }
 
-      var sent = sentiment(), algo = algoStatus(), pt = celebPartner(), unread = unreadCount(), wfCount = (s.worldFeed || []).length;
-      var activeBuzz = c.buzz && c.buzz.y === s.year ? c.buzz : null;
-      var verified = ids.some(function (id) { return c.acc[id].ver; });
-
-      items.push({
-        info: true,
-        html: '<div class="hb-arch">📱 ' + U.esc(handle()) + (verified ? ' ✔️' : '') + ' · ' + tier(f) + '</div>' +
-          '<p class="small muted"><b>' + big(f) + '</b> followers · ' + sent.icon + ' ' + sent.label + ' · ' + algo.icon + ' ' + algo.label +
-          (c.niche ? ' · ' + c.niche : '') +
-          (activeBuzz ? '<br>🔥 Trending: <b>' + U.esc(activeBuzz.tag) + '</b> (' + buzzMult().toFixed(1) + 'x reach)' : '') +
-          (c.breakY === s.year ? '<br>🧘 On a social media break this year' : '') + '</p>'
-      });
-
-      if (pt) {
-        var cpl = coupleTag(pt);
-        items.push({
-          icon: '💞',
-          label: '#' + cpl + ' Celebrity Couple Buzz',
-          sub: 'Soft/Hard launch, Couple Live Q&A, Vlog, Photo Dump & joint deals with ' + pt.first,
-          right: '🔥',
-          onClick: celebCoupleMenu
-        });
+      // Real visual Social Media App UI in the browser/WebView!
+      if (typeof document !== 'undefined') {
+        return [buildSocialAppItem()];
       }
 
-      items.push({ section: '⚡ Feed, Inbox & Posting' });
-      items.push({
-        icon: '📥', label: 'Inbox & Notifications',
-        sub: unread ? unread + ' unread DMs from celebs, brands, podcasts & fans' : 'Check DMs, invites & fan mail',
-        right: unread ? String(unread) : '›',
-        onClick: inboxMenu
-      });
-      items.push({
-        icon: '🌍', label: 'Live Feed',
-        sub: wfCount ? wfCount + ' live posts reacting to your life, celebs & friends' : 'See what everyone is posting',
-        right: wfCount ? String(wfCount) : '›',
-        onClick: timeline
-      });
-      items.push({
-        icon: '✍️', label: 'Create Post Studio',
-        sub: 'Real-life moments, custom posts, viral shorts, lives & promos',
-        disabled: c.breakY === s.year || !liveMain(),
-        onClick: createPostMenu
-      });
-      items.push({
-        icon: '📰', label: 'My Posts & Comments',
-        sub: c.feed.length ? U.plural(c.feed.length, 'post') + ' · tap any post to read comments, pin or boost' : 'Nothing posted yet',
-        onClick: feedView
-      });
-
-      items.push({ section: '🌟 Clout, Fandom & Culture' });
-      items.push({
-        icon: '🌟', label: 'Connect With Celebrities',
-        sub: 'Slide into real stars\' DMs or tag them for viral reposts',
-        disabled: c.breakY === s.year || !liveMain(),
-        onClick: celebConnectMenu
-      });
-      items.push({
-        icon: '📣', label: c.fanbase ? c.fanbase.name + ' (Stan Army)' : 'Fanbase & Stan Army',
-        sub: c.fanbase ? 'Loyalty ' + c.fanbase.loyalty + '/100 · fan edits, Q&As & trending raids' : 'Name your fanbase at 50K+ followers',
-        onClick: fanbaseMenu
-      });
-      var activeFeuds = c.feuds.filter(function (x) { return x.status === 'active'; }).length;
-      items.push({
-        icon: '🔥', label: 'Trending & Online Beef',
-        sub: activeFeuds ? U.plural(activeFeuds, 'active feud') + ' · plus trending topics' : (trend() ? 'Trending: ' + trend() : 'Join the conversation or start a feud'),
-        right: activeFeuds ? '⚔️ ' + activeFeuds : '›',
-        onClick: trendingAndBeefMenu
-      });
-
-      items.push({ section: '💰 Creator Empire' });
-      items.push({
-        icon: '🎙️', label: c.podcast ? c.podcast.name + ' (Podcast)' : 'Start a Podcast',
-        sub: c.podcast ? big(c.podcast.listeners) + ' weekly listeners · record with celeb guests' : 'Launch your own show at 25K+ followers',
-        onClick: podcastMenu
-      });
-      var ol = offers();
-      items.push({
-        icon: '💰', label: 'Monetization, Deals & Merch',
-        sub: (ol.length ? U.plural(ol.length, 'brand offer') : 'Creator fund') + (c.merch ? ' · ' + c.merch.name : ' · launch merch at 100K'),
-        right: ol.length ? String(ol.length) : '›',
-        onClick: dealsMenu
-      });
-
-      items.push({ section: '📱 Accounts & Settings' });
-      items.push({
-        icon: '📱', label: 'Platforms (' + ids.length + ')',
-        sub: ids.map(function (id) { return pname(id) + ' ' + big(c.acc[id].f); }).join(' · '),
-        onClick: platformsMenu
-      });
-      items.push({ icon: '📊', label: 'Analytics', sub: 'Growth chart, algorithm status & top viral posts', onClick: analytics });
-      items.push({ icon: '⚙️', label: 'Profile, PR & Wellbeing', sub: 'Handle, niche, PR crisis cleanup, bots & breaks', onClick: profileAndSettingsMenu });
+      // Headless fallback for automated simulation tests
+      var sent = sentiment(), algo = algoStatus(), pt = celebPartner(), unread = unreadCount(), wfCount = (s.worldFeed || []).length;
+      if (pt) items.push({ icon: '💞', label: '#' + coupleTag(pt) + ' Celebrity Couple Buzz', sub: 'Couple Buzz Studio', onClick: celebCoupleMenu });
+      items.push({ icon: '📥', label: 'Inbox & Notifications', sub: unread + ' unread', onClick: inboxMenu });
+      items.push({ icon: '🌍', label: 'Live Feed', sub: wfCount + ' posts', onClick: timeline });
+      items.push({ icon: '✍️', label: 'Create Post Studio', sub: 'Post content', disabled: c.breakY === s.year || !liveMain(), onClick: createPostMenu });
+      items.push({ icon: '📰', label: 'My Posts & Comments', sub: c.feed.length + ' posts', onClick: feedView });
+      items.push({ icon: '🌟', label: 'Connect With Celebrities', sub: 'DM or tag stars', disabled: c.breakY === s.year || !liveMain(), onClick: celebConnectMenu });
+      items.push({ icon: '📣', label: c.fanbase ? c.fanbase.name + ' (Stan Army)' : 'Fanbase & Stan Army', sub: 'Fanbase', onClick: fanbaseMenu });
+      items.push({ icon: '🔥', label: 'Trending & Online Beef', sub: 'Trends & feuds', onClick: trendingAndBeefMenu });
+      items.push({ icon: '🎙️', label: c.podcast ? c.podcast.name + ' (Podcast)' : 'Start a Podcast', sub: 'Podcast', onClick: podcastMenu });
+      items.push({ icon: '💰', label: 'Monetization, Deals & Merch', sub: 'Deals & merch', onClick: dealsMenu });
+      items.push({ icon: '📱', label: 'Platforms (' + ids.length + ')', sub: ids.join(', '), onClick: platformsMenu });
+      items.push({ icon: '📊', label: 'Analytics', sub: sent.label + ' · ' + algo.label, onClick: analytics });
+      items.push({ icon: '⚙️', label: 'Profile, PR & Wellbeing', sub: 'Settings', onClick: profileAndSettingsMenu });
       return items;
     });
   }
