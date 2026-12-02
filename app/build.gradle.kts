@@ -11,8 +11,8 @@ android {
         applicationId = "com.thelife.game"
         minSdk = 24
         targetSdk = 35
-        versionCode = 176
-        versionName = "2.57.0"
+        versionCode = 177
+        versionName = "2.58.0"
     }
 
     // The game itself is the web app in /game; it is packaged as the APK's assets.
