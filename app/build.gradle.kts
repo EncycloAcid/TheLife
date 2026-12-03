@@ -11,19 +11,27 @@ android {
         applicationId = "com.thelife.game"
         minSdk = 24
         targetSdk = 35
-        versionCode = 175
-        versionName = "2.56.0"
+        versionCode = 179
+        versionName = "2.60.0"
     }
 
     // The game itself is the web app in /game; it is packaged as the APK's assets.
     sourceSets["main"].assets.srcDirs("../game")
 
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Signed with the debug key so the release APK installs directly.
-            // Swap in your own keystore before publishing to Google Play.
+            // Signed with the shared debug key so every CI release APK installs over the previous one.
             signingConfig = signingConfigs.getByName("debug")
         }
     }

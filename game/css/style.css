@@ -605,3 +605,93 @@ body.sheet-open .screen.active { transform: translateY(calc(10px + var(--safe-t)
 /* The app logo on the title screen fills its tile (each theme keeps its own tile shape). */
 .logo .logo-img { width: 100%; height: 100%; display: block; border-radius: inherit; }
 .logo:has(.logo-img) { background: none; padding: 0; overflow: hidden; }
+
+/* Social Media App UI (.soc-*) */
+.soc-wrap { margin: 0 0 12px; display: flex; flex-direction: column; gap: 10px; }
+.soc-tabs { position: sticky; top: 0; z-index: 6; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; background: var(--cell); border-radius: 14px; border: 1px solid var(--sep); box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+.soc-tab { position: relative; border: 0; background: transparent; color: var(--muted); font: 600 .8rem/1.2 inherit; padding: 9px 4px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; transition: background .16s, color .16s; }
+.soc-tab.active { background: var(--tint); color: #fff; }
+.soc-badge { background: var(--red); color: #fff; font-size: .68rem; font-weight: 700; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; }
+.soc-tab.active .soc-badge { background: #fff; color: var(--tint); }
+
+/* Stories row */
+.soc-stories { display: flex; gap: 12px; overflow-x: auto; padding: 6px 2px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.soc-stories::-webkit-scrollbar { display: none; }
+.soc-story { flex: 0 0 auto; width: 64px; border: 0; background: none; padding: 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text); }
+.soc-ring { width: 58px; height: 58px; border-radius: 50%; padding: 2.5px; background: linear-gradient(135deg, #FF2D55, #FF9500, #AF52DE); display: flex; align-items: center; justify-content: center; }
+.soc-ring.celeb { background: linear-gradient(135deg, #FF2D55, #FFD60A, #FF375F); box-shadow: 0 0 0 2px rgba(255,45,85,.22); }
+.soc-ring.seen { background: var(--fill-2); }
+.soc-ring.add { background: var(--fill); }
+.soc-av { width: 100%; height: 100%; border-radius: 50%; background: var(--cell); border: 2px solid var(--bg); display: flex; align-items: center; justify-content: center; font-size: 1.35rem; font-weight: 700; color: var(--text); }
+.soc-story-lbl { font-size: .7rem; color: var(--muted); max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Celebrity Couple Buzz Banner */
+.soc-banner { border: 0; width: 100%; text-align: left; cursor: pointer; padding: 12px 14px; border-radius: 16px; background: linear-gradient(135deg, rgba(255,45,85,.18), rgba(175,82,222,.2)); border: 1px solid rgba(255,45,85,.32); color: var(--text); display: flex; align-items: center; gap: 12px; }
+.soc-banner-ico { font-size: 1.6rem; flex: 0 0 auto; }
+.soc-banner-txt { flex: 1; min-width: 0; }
+.soc-banner-title { font-weight: 700; font-size: .92rem; }
+.soc-banner-sub { font-size: .78rem; color: var(--muted); margin-top: 2px; }
+
+/* Inline Composer */
+.soc-composer { background: var(--cell); border-radius: 16px; border: 1px solid var(--sep); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.soc-comp-top { display: flex; gap: 10px; align-items: flex-start; }
+.soc-av-sm { width: 38px; height: 38px; border-radius: 50%; flex: 0 0 auto; background: linear-gradient(135deg, var(--tint), var(--purple)); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: .95rem; }
+.soc-av-sm.celeb { background: linear-gradient(135deg, var(--pink), var(--orange)); }
+.soc-av-sm.news { background: linear-gradient(135deg, #1d1d1f, #5856D6); }
+.soc-av-sm.friend { background: linear-gradient(135deg, var(--green), var(--teal)); }
+.soc-input { flex: 1; width: 100%; min-height: 44px; resize: none; border: 0; background: var(--fill); color: var(--text); font: 400 .9rem/1.35 inherit; padding: 10px 12px; border-radius: 12px; outline: none; box-sizing: border-box; }
+.soc-input::placeholder { color: var(--muted); }
+.soc-comp-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.soc-comp-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.soc-chip { border: 0; background: var(--fill); color: var(--text); font: 600 .75rem/1 inherit; padding: 7px 10px; border-radius: 99px; cursor: pointer; }
+.soc-post-btn { border: 0; background: var(--tint); color: #fff; font: 700 .8rem/1 inherit; padding: 8px 16px; border-radius: 99px; cursor: pointer; }
+.soc-post-btn:disabled { opacity: .45; }
+
+/* Real Social Media Post Card */
+.soc-post { background: var(--cell); border-radius: 16px; border: 1px solid var(--sep); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.soc-post.viral { border-color: rgba(255,149,0,.45); box-shadow: 0 2px 12px rgba(255,149,0,.08); }
+.soc-post.bad { border-color: rgba(255,59,48,.35); }
+.soc-p-head { display: flex; align-items: center; gap: 10px; }
+.soc-p-meta { flex: 1; min-width: 0; }
+.soc-p-name { font-weight: 700; font-size: .88rem; display: flex; align-items: center; gap: 4px; color: var(--text); }
+.soc-ver { display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border-radius: 50%; background: var(--tint); color: #fff; font-size: .62rem; font-weight: 800; flex: 0 0 auto; }
+.soc-p-hdl { font-size: .76rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.soc-p-plat { font-size: .72rem; font-weight: 600; padding: 3px 8px; border-radius: 99px; background: var(--fill); color: var(--muted); flex: 0 0 auto; }
+.soc-p-body { font-size: .92rem; line-height: 1.4; color: var(--text); word-break: break-word; }
+.soc-tag { color: var(--tint); font-weight: 600; }
+.soc-p-preview { font-size: .78rem; color: var(--muted); background: var(--fill); padding: 7px 10px; border-radius: 10px; }
+.soc-actions { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding-top: 6px; border-top: 1px solid var(--fill); }
+.soc-act { flex: 1; border: 0; background: transparent; color: var(--muted); font: 600 .76rem/1 inherit; padding: 6px 4px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.soc-act:active { background: var(--fill); }
+.soc-act.liked { color: var(--pink); }
+.soc-act.reposted { color: var(--green); }
+
+/* Profile Page */
+.soc-prof-card { background: var(--cell); border-radius: 18px; border: 1px solid var(--sep); overflow: hidden; }
+.soc-cover { height: 74px; background: linear-gradient(135deg, var(--tint), var(--purple), var(--pink)); position: relative; }
+.soc-prof-body { padding: 0 14px 14px; }
+.soc-prof-top { display: flex; align-items: flex-end; justify-content: space-between; margin-top: -28px; margin-bottom: 8px; }
+.soc-prof-av { width: 64px; height: 64px; border-radius: 50%; background: var(--cell-2); border: 4px solid var(--cell); display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 800; color: var(--text); }
+.soc-prof-edit { border: 1px solid var(--sep); background: var(--cell); color: var(--text); font: 600 .78rem/1 inherit; padding: 7px 12px; border-radius: 99px; cursor: pointer; }
+.soc-prof-name { font-weight: 800; font-size: 1.05rem; display: flex; align-items: center; gap: 5px; }
+.soc-prof-bio { font-size: .82rem; color: var(--muted); margin: 4px 0 10px; line-height: 1.35; }
+.soc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; padding: 10px 0; border-top: 1px solid var(--fill); border-bottom: 1px solid var(--fill); }
+.soc-stat-v { font-weight: 800; font-size: .98rem; color: var(--text); }
+.soc-stat-k { font-size: .72rem; color: var(--muted); margin-top: 2px; }
+.soc-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.soc-pill { border: 0; background: var(--fill); color: var(--text); font: 600 .74rem/1 inherit; padding: 6px 10px; border-radius: 99px; cursor: pointer; }
+.soc-pill.hi { background: var(--tint-bg); color: var(--tint); }
+.soc-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.soc-tile { border: 1px solid var(--sep); background: var(--cell); color: var(--text); border-radius: 14px; padding: 11px 12px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
+.soc-tile-t { font-weight: 700; font-size: .84rem; }
+.soc-tile-s { font-size: .73rem; color: var(--muted); }
+
+/* DM & Trend Rows */
+.soc-dm { width: 100%; border: 1px solid var(--sep); background: var(--cell); border-radius: 14px; padding: 11px 12px; display: flex; align-items: center; gap: 10px; text-align: left; cursor: pointer; color: var(--text); }
+.soc-dm.unread { border-color: var(--tint); background: var(--tint-bg); }
+.soc-dm-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tint); flex: 0 0 auto; }
+.soc-trend { background: var(--cell); border: 1px solid var(--sep); border-radius: 14px; padding: 11px 13px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.soc-trend-rank { font-size: .7rem; color: var(--muted); font-weight: 600; }
+.soc-trend-name { font-weight: 700; font-size: .9rem; color: var(--text); margin: 2px 0; }
+.soc-trend-vol { font-size: .74rem; color: var(--muted); }
+

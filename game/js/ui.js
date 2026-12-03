@@ -187,21 +187,22 @@ TL.ui = (function () {
     } catch (e) { }
   }
   function settingsMenu() {
-    var nanoBridge = TL.nano && TL.nano.bridge ? TL.nano.bridge() : null;
-    if (nanoBridge && TL.nano && typeof TL.nano.recheck === 'function') TL.nano.recheck();
+    var hasNano = !!(TL.nano && TL.nano.available && TL.nano.available());
+    if (hasNano && typeof TL.nano.recheck === 'function') TL.nano.recheck();
     menu('Settings', function () {
       var g = E.loadGlobal(), st = g.settings || {}, size = st.textSize || 16, theme = st.theme || 'system';
       function set(key, val) { g.settings = g.settings || {}; g.settings[key] = val; E.saveGlobal(g); applySettings(); renderSheet(); }
       var nanoRows = [];
-      if (nanoBridge) {
+      if (hasNano) {
         var nanoStatus = TL.nano.status(), models = TL.nano.models(), selectedModel = null;
+        var prog = TL.nano.downloadProgress ? TL.nano.downloadProgress() : { pct: -1 };
         models.forEach(function (model) { if (model.selected) selectedModel = model; });
         selectedModel = selectedModel || models[0] || null;
         function statusLabel(status) {
           if (status === 'available') return 'Available';
-          if (status === 'downloading') return 'Downloading…';
+          if (status === 'downloading') return prog && prog.pct >= 0 ? 'Downloading… ' + prog.pct + '%' : 'Downloading…';
           if (status === 'downloadable') return 'Download needed';
-          if (status === 'unsupported') return 'Not available on this phone';
+          if (status === 'unsupported') return 'Not available on this device';
           if (status === 'error') return 'Couldn\'t check';
           return 'Checking…';
         }
@@ -217,9 +218,9 @@ TL.ui = (function () {
         if (nanoStatus === 'error') detail = TL.nano.lastError() || (selectedModel && selectedModel.error) || '';
         else if (selectedModel && selectedModel.model) detail = selectedModel.model;
         else if (selectedModel && selectedModel.error) detail = selectedModel.error;
-        nanoRows.push({ section: 'On-device AI' });
+        nanoRows.push({ section: 'On-device AI (Google Gemini Nano)' });
         nanoRows.push({ icon: statusIcon(nanoStatus), label: statusLabel(nanoStatus), sub: selectedLabel + (detail ? ' · ' + detail : '') });
-        if (models.length) {
+        if (models.length > 1) {
           nanoRows.push({
             icon: '🧠', label: 'Model', sub: selectedLabel,
             onClick: function () {
@@ -229,7 +230,7 @@ TL.ui = (function () {
                   label: model.label + ' — ' + statusLabel(model.status) + (info ? ' (' + info + ')' : ''),
                   fn: function () {
                     if (model.status === 'unsupported') {
-                      toast('That model isn\'t available on this phone');
+                      toast('That model isn\'t available on this device');
                       return;
                     }
                     TL.nano.select(model.id);
@@ -241,9 +242,9 @@ TL.ui = (function () {
           });
         }
         if (nanoStatus === 'available') {
-          nanoRows.push({ icon: '✨', label: 'Use Gemini Nano', sub: 'Generate replies on this device', toggle: st.ai !== false, onClick: function () { set('ai', st.ai === false); } });
+          nanoRows.push({ icon: '✨', label: 'Use Gemini Nano', sub: 'Chat, celebrity DMs, interviews, social replies, therapist, advisor, diary & life story', toggle: st.ai !== false, onClick: function () { set('ai', st.ai === false); } });
         } else if (nanoStatus === 'downloadable') {
-          nanoRows.push({ icon: '⬇️', label: 'Download Gemini Nano', sub: 'Download ' + selectedLabel, onClick: function () { try { nanoBridge.download(); } catch (e) { } renderSheet(); } });
+          nanoRows.push({ icon: '⬇️', label: 'Download Gemini Nano', sub: 'Download ' + selectedLabel + ' on this device', onClick: function () { TL.nano.download(); renderSheet(); } });
         }
         nanoRows.push({ icon: '🔄', label: 'Check again', sub: 'Refresh model availability', onClick: function () { TL.nano.recheck(); toast('Checking Gemini Nano…'); } });
       }
@@ -274,8 +275,11 @@ TL.ui = (function () {
     }
     sel.value = U.pick(D.COUNTRIES).name;
     // Birth year: today, or any decade back to 1900 (js/history.js).
-    var ts = $('#c-talent');
+    var ts = $('#c-talent'), ts2 = $('#c-talent2');
     if (ts && TL.talents && ts.options.length <= 2) TL.talents.LIST.forEach(function (d) { var op = document.createElement('option'); op.value = d.id; op.textContent = d.icon + ' ' + d.name; ts.appendChild(op); });
+    if (ts2 && TL.talents && ts2.options.length <= 2) TL.talents.LIST.forEach(function (d) { var op = document.createElement('option'); op.value = d.id; op.textContent = d.icon + ' ' + d.name; ts2.appendChild(op); });
+    if (ts) ts.value = '';
+    if (ts2) ts2.value = '';
     var ys = $('#c-year'), now = new Date().getFullYear();
     if (ys && !ys.options.length) {
       var opts = [['', 'Today (' + now + ')'], ['random', '🎲 A random year in history']].concat(TL.ancient ? TL.ancient.birthOptions() : []);
@@ -309,18 +313,20 @@ TL.ui = (function () {
     var interest = $('#c-interest').value;
     if (interest === 'auto') interest = g === 'M' ? 'F' : 'M';
     var yv = $('#c-year') ? $('#c-year').value : '', now = new Date().getFullYear(), year;
+    var t1 = $('#c-talent') ? $('#c-talent').value || undefined : undefined;
+    var t2 = $('#c-talent2') ? $('#c-talent2').value || undefined : undefined;
     // Earlier eras (js/eras.js) have their own land, names and years.
     var era = TL.ancient && TL.ancient.byOption(yv);
     if (era) {
       var rf = $('#c-first').value.trim(), rl = $('#c-last').value.trim(), rc = D.country(era.land), ln = D.surname(rl, 'M', era.id);
       // Born to the ruler: the family's throne passes to me (js/eras.js, TL.dynasty). Norway had no king of all the land before 872.
       var royal = $('#c-royal').checked, yrs = royal && era.royalYears ? era.royalYears : era.years;
-      E.newLife({ first: rc.male.concat(rc.female).indexOf(rf) >= 0 ? rf : undefined, last: rc.last.indexOf(ln) >= 0 ? ln : undefined, gender: g, country: era.land, interest: interest, royal: royal, wealth: royal ? 'rich' : $('#c-wealth').value || undefined, stats: readStats(), talent: $('#c-talent') ? $('#c-talent').value || undefined : undefined, year: U.rand(yrs[0], yrs[1]) });
+      E.newLife({ first: rc.male.concat(rc.female).indexOf(rf) >= 0 ? rf : undefined, last: rc.last.indexOf(ln) >= 0 ? ln : undefined, gender: g, country: era.land, interest: interest, royal: royal, wealth: royal ? 'rich' : $('#c-wealth').value || undefined, stats: readStats(), talent: t1, talent2: t2, year: U.rand(yrs[0], yrs[1]) });
       E.save(); return startGame();
     }
     if (yv === 'random') year = U.rand(1900, now - 20);
     else if (yv) year = Math.min(now, +yv + U.rand(0, 9));
-    E.newLife({ first: $('#c-first').value.trim().slice(0, 20) || undefined, last: $('#c-last').value.trim().slice(0, 24) || undefined, gender: g, country: $('#c-country').value, interest: interest, royal: $('#c-royal').checked, wealth: $('#c-wealth').value || undefined, stats: readStats(), talent: $('#c-talent') ? $('#c-talent').value || undefined : undefined, year: year });
+    E.newLife({ first: $('#c-first').value.trim().slice(0, 20) || undefined, last: $('#c-last').value.trim().slice(0, 24) || undefined, gender: g, country: $('#c-country').value, interest: interest, royal: $('#c-royal').checked, wealth: $('#c-wealth').value || undefined, stats: readStats(), talent: t1, talent2: t2, year: year });
     E.save();
     startGame();
   }
@@ -837,7 +843,7 @@ TL.ui = (function () {
   function menuItem(it) {
     var el;
     if (it.section) { el = document.createElement('div'); el.className = 'section'; el.textContent = it.section; return el; }
-    if (it.info) { el = document.createElement('div'); el.className = 'info'; el.innerHTML = it.html; return el; }
+    if (it.info) { el = document.createElement('div'); el.className = it.cls || 'info'; el.innerHTML = it.html; if (it.mount) it.mount(el); return el; }
     el = document.createElement('button');
     el.className = 'item' + (it.disabled ? ' disabled' : '') + (it.danger ? ' danger' : '');
     var html = '<span class="i-ico">' + (it.icon || '•') + '</span><span class="i-main"><span class="i-label">' + U.esc(it.label) + '</span>';
@@ -880,14 +886,14 @@ TL.ui = (function () {
       (year.entries || []).forEach(function (entry) { if (entry && entry.t) entries.push(entry.t); });
     });
     var logText = entries.join('\n');
-    if (logText.length > 2500) logText = logText.slice(0, 1000) + '\n…\n' + logText.slice(-1500);
-    var promptText = 'Write a warm, family-friendly eulogy of about 150 words for this person. Use the obituary and chronological life log as your only factual sources.\n\nObituary:\n' +
+    if (logText.length > 2800) logText = logText.slice(0, 1200) + '\n…\n' + logText.slice(-1600);
+    var promptText = 'Write a warm, family-friendly eulogy of about 170 words for this person. Use the obituary and chronological life log as your only factual sources.\n\nObituary:\n' +
       obituary() + '\n\nChronological life log:\n' + logText;
     toast('Generating…');
-    TL.nano.ask(promptText, 240, function (story) {
+    TL.nano.ask(promptText, 360, function (story) {
       if (!story) { toast('Gemini Nano couldn\'t answer right now.'); return; }
       safeAlert('✨ AI life story', story);
-    }, 150);
+    }, 170);
   }
   function deathScreen() {
     Array.prototype.forEach.call(document.querySelectorAll('.confetti'), function (el) { el.remove(); }); // no party at a funeral

@@ -154,6 +154,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        if (::nanoBridge.isInitialized) nanoBridge.close()
         webView.destroy()
         super.onDestroy()
     }

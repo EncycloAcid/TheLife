@@ -305,7 +305,7 @@ TL.engine = (function () {
     var wealthTier = tiers.filter(function (t) { return t.t === opts.wealth; })[0] || U.weighted(tiers);
     if (opts.stats) ['happy', 'health', 'smarts', 'looks'].forEach(function (k) { if (opts.stats[k] != null) st.me[k] = U.clamp(Math.round(opts.stats[k]), 0, 100); });
     st.flags.wealth = wealthTier.t;
-    if (TL.talents) TL.talents.roll(null, opts.talent); // born with a gift? (js/talents.js) Or the one I picked.
+    if (TL.talents) TL.talents.roll(null, opts.talent, opts.talent2); // born with a gift (or secondary gift)
     var momAge = U.rand(18, 42), dadAge = momAge + U.rand(-4, 8);
     var parentsMarried = U.chance(0.7);
     var mom = addPerson({ role: 'mother', gender: 'F', age: momAge, last: parentsMarried ? st.me.last : undefined, rel: U.rand(55, 100), money: $(wealthTier.m * U.randf(0.5, 1.5)) });
@@ -1764,6 +1764,7 @@ TL.engine = (function () {
       s.followers = Math.max(0, Math.round(s.followers * U.randf(0.9, 1.2) + s.fame * U.rand(50, 500)));
     }
     if (TL.spotlight) TL.spotlight.yearly(); // public image, interviews and celebrity life (js/spotlight.js)
+    if (TL.world && TL.world.yearlyNpcWorld) TL.world.yearlyNpcWorld(); // autonomous NPC lives & world feed
     if (m.age >= 18 && people('friend').length < 1 && U.chance(0.3)) {
       var f = addPerson({ role: 'friend', age: m.age + U.rand(-4, 4), rel: U.rand(40, 70) });
       log('I made a new friend, ' + fullName(f) + '.');

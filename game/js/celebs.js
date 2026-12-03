@@ -1,9 +1,9 @@
-/* TheLife — v1.94: dating celebrities. Once I'm famous (or rich, or in a
- * famous line of work), the exclusive side of dating opens up: real and
- * invented movie stars, musicians, athletes, models and other celebrities.
- * Dating one puts me in the tabloids: more fame, paparazzi, red carpets,
- * rumors, breakups and all the messy relationship drama.
- * State: a celebrity person carries p.celeb = { kind, icon, fame }. */
+/* TheLife — v2.57: expanded categorized celebrity dating with 500+ real stars,
+ * authentic traits, bios, search, and on-device Gemini Nano DM roleplay.
+ * Once I'm famous (or rich, or in a famous line of work), the exclusive side of
+ * dating opens up: real and invented movie stars, musicians, athletes, models,
+ * creators, moguls and other celebrities.
+ * State: a celebrity person carries p.celeb = { kind, icon, fame, bio }. */
 TL.celebs = (function () {
   var U = TL.util, E = TL.engine;
   function S() { return TL.S; }
@@ -13,108 +13,87 @@ TL.celebs = (function () {
   function good(t) { return { text: t, cls: 'good' }; }
   function bad(t) { return { text: t, cls: 'bad' }; }
 
-  // kind, icon, job title (by gender), first year, who (M/F/any), industry
+  // kind, icon, job title (by gender & year), first year, industry, category, label
   var KINDS = [
-    { k: 'movie', icon: '🎬', job: function (g, y) { return y < 1960 ? 'Film Star' : 'Movie Star'; }, from: 1915, ind: 'acting' },
-    { k: 'tv', icon: '📺', job: function () { return 'TV Star'; }, from: 1955, ind: 'acting' },
-    { k: 'pop', icon: '🎤', job: function (g, y) { return y < 1955 ? 'Jazz Singer' : y < 1975 ? 'Rock Star' : 'Pop Star'; }, from: 1925, ind: 'music' },
-    { k: 'rap', icon: '🎧', job: function () { return 'Rapper'; }, from: 1985, ind: 'music' },
-    { k: 'nba', icon: '🏀', job: function (g) { return g === 'F' ? 'WNBA Star' : 'NBA Star'; }, from: 1950, ind: 'hoops', ok: function (g, y) { return g === 'M' || y >= 1997; } },
-    { k: 'nfl', icon: '🏈', job: function () { return 'NFL Star'; }, from: 1950, ind: 'sports', ok: function (g) { return g === 'M'; } },
-    { k: 'soccer', icon: '⚽', job: function () { return 'Soccer Star'; }, from: 1930, ind: 'sports', ok: function (g, y) { return g === 'M' || y >= 1995; } },
-    { k: 'tennis', icon: '🎾', job: function () { return 'Tennis Champion'; }, from: 1925, ind: 'sports' },
-    { k: 'model', icon: '📸', job: function () { return 'Supermodel'; }, from: 1965, ind: 'model' },
-    { k: 'reality', icon: '🌴', job: function () { return 'Reality TV Star'; }, from: 2002, ind: 'creator' },
-    { k: 'influencer', icon: '📱', job: function () { return 'Influencer'; }, from: 2012, ind: 'creator' },
-    { k: 'tech', icon: '💻', job: function () { return 'Tech Billionaire'; }, from: 1985, ind: 'business' },
-    { k: 'comedian', icon: '🎙️', job: function () { return 'Comedian'; }, from: 1950, ind: 'acting' },
-    { k: 'f1', icon: '🏎️', job: function () { return 'F1 Driver'; }, from: 1950, ind: 'sports', ok: function (g, y) { return g === 'M' || y >= 1958; } },
-    { k: 'kpop', icon: '💜', job: function () { return 'K-pop Idol'; }, from: 1996, ind: 'music' },
-    { k: 'chef', icon: '🍳', job: function () { return 'Celebrity Chef'; }, from: 1990, ind: 'creator' },
-    { k: 'boxer', icon: '🥊', job: function () { return 'Boxer'; }, from: 1920, ind: 'sports' },
-    { k: 'designer', icon: '👗', job: function () { return 'Fashion Designer'; }, from: 1960, ind: 'model' },
-    { k: 'sport', icon: '🏅', job: function () { return 'Athlete'; }, from: 1920, ind: 'sports' }
+    { k: 'movie', icon: '🎬', label: 'Movie Stars', cat: 'film', job: function (g, y) { return y < 1960 ? 'Film Star' : 'Movie Star'; }, from: 1915, ind: 'acting' },
+    { k: 'tv', icon: '📺', label: 'TV Stars', cat: 'film', job: function () { return 'TV Star'; }, from: 1955, ind: 'acting' },
+    { k: 'director', icon: '🎥', label: 'Directors', cat: 'film', job: function () { return 'Film Director'; }, from: 1930, ind: 'acting' },
+    { k: 'pop', icon: '🎤', label: 'Pop Stars', cat: 'music', job: function (g, y) { return y < 1955 ? 'Jazz Singer' : y < 1975 ? 'Pop Icon' : 'Pop Star'; }, from: 1925, ind: 'music' },
+    { k: 'rap', icon: '🎧', label: 'Rappers', cat: 'music', job: function () { return 'Rapper'; }, from: 1985, ind: 'music' },
+    { k: 'rb', icon: '🎵', label: 'R&B & Soul', cat: 'music', job: function () { return 'R&B Star'; }, from: 1955, ind: 'music' },
+    { k: 'rock', icon: '🎸', label: 'Rock & Indie', cat: 'music', job: function () { return 'Rock Star'; }, from: 1955, ind: 'music' },
+    { k: 'country', icon: '🤠', label: 'Country Stars', cat: 'music', job: function () { return 'Country Star'; }, from: 1950, ind: 'music' },
+    { k: 'kpop', icon: '💜', label: 'K-Pop Idols', cat: 'music', job: function () { return 'K-pop Idol'; }, from: 1996, ind: 'music' },
+    { k: 'nba', icon: '🏀', label: 'NBA & WNBA', cat: 'sports', job: function (g) { return g === 'F' ? 'WNBA Star' : 'NBA Star'; }, from: 1950, ind: 'hoops', ok: function (g, y) { return g === 'M' || y >= 1997; } },
+    { k: 'nfl', icon: '🏈', label: 'NFL Stars', cat: 'sports', job: function () { return 'NFL Star'; }, from: 1950, ind: 'sports', ok: function (g) { return g === 'M'; } },
+    { k: 'soccer', icon: '⚽', label: 'Soccer Stars', cat: 'sports', job: function () { return 'Soccer Star'; }, from: 1930, ind: 'sports', ok: function (g, y) { return g === 'M' || y >= 1995; } },
+    { k: 'tennis', icon: '🎾', label: 'Tennis Champions', cat: 'sports', job: function () { return 'Tennis Champion'; }, from: 1925, ind: 'sports' },
+    { k: 'f1', icon: '🏎️', label: 'Formula 1', cat: 'sports', job: function () { return 'F1 Driver'; }, from: 1950, ind: 'sports', ok: function (g, y) { return g === 'M' || y >= 1958; } },
+    { k: 'boxer', icon: '🥊', label: 'Boxers', cat: 'sports', job: function () { return 'Boxer'; }, from: 1920, ind: 'sports' },
+    { k: 'mma', icon: '🥋', label: 'MMA Fighters', cat: 'sports', job: function () { return 'MMA Fighter'; }, from: 1995, ind: 'sports' },
+    { k: 'sport', icon: '🏅', label: 'Olympians & Legends', cat: 'sports', job: function () { return 'Sports Legend'; }, from: 1920, ind: 'sports' },
+    { k: 'model', icon: '📸', label: 'Supermodels', cat: 'lifestyle', job: function () { return 'Supermodel'; }, from: 1965, ind: 'model' },
+    { k: 'designer', icon: '👗', label: 'Fashion Designers', cat: 'lifestyle', job: function () { return 'Fashion Designer'; }, from: 1960, ind: 'model' },
+    { k: 'chef', icon: '🍳', label: 'Celebrity Chefs', cat: 'lifestyle', job: function () { return 'Celebrity Chef'; }, from: 1990, ind: 'creator' },
+    { k: 'comedian', icon: '🎙️', label: 'Comedians', cat: 'media', job: function () { return 'Comedian'; }, from: 1950, ind: 'acting' },
+    { k: 'reality', icon: '🌴', label: 'Reality TV Stars', cat: 'media', job: function () { return 'Reality TV Star'; }, from: 2002, ind: 'creator' },
+    { k: 'influencer', icon: '📱', label: 'Influencers & Creators', cat: 'media', job: function () { return 'Influencer'; }, from: 2012, ind: 'creator' },
+    { k: 'tech', icon: '💻', label: 'Tech & Business Moguls', cat: 'tech', job: function () { return 'Tech Billionaire'; }, from: 1985, ind: 'business' }
   ];
-  // [name, gender, birth year, death year (0 if living), celebrity kind]
-  var REAL_DATES = [
-    ['Charlie Chaplin', 'M', 1889, 1977, 'movie'], ['Buster Keaton', 'M', 1895, 1966, 'movie'], ['Greta Garbo', 'F', 1905, 1990, 'movie'],
-    ['Clark Gable', 'M', 1901, 1960, 'movie'], ['Humphrey Bogart', 'M', 1899, 1957, 'movie'], ['Katharine Hepburn', 'F', 1907, 2003, 'movie'],
-    ['Cary Grant', 'M', 1904, 1986, 'movie'], ['James Stewart', 'M', 1908, 1997, 'movie'], ['John Wayne', 'M', 1907, 1979, 'movie'],
-    ['Ingrid Bergman', 'F', 1915, 1982, 'movie'], ['Orson Welles', 'M', 1915, 1985, 'movie'], ['Gregory Peck', 'M', 1916, 2003, 'movie'],
-    ['Kirk Douglas', 'M', 1916, 2020, 'movie'], ['Robert Mitchum', 'M', 1917, 1997, 'movie'], ['Rita Hayworth', 'F', 1918, 1987, 'movie'],
-    ['Vivien Leigh', 'F', 1913, 1967, 'movie'], ['Ava Gardner', 'F', 1922, 1990, 'movie'], ['Judy Garland', 'F', 1922, 1969, 'movie'],
-    ['Lauren Bacall', 'F', 1924, 2014, 'movie'], ['Marlon Brando', 'M', 1924, 2004, 'movie'], ['Yul Brynner', 'M', 1920, 1985, 'movie'],
-    ['Fred Astaire', 'M', 1899, 1987, 'movie'], ['James Cagney', 'M', 1899, 1986, 'movie'], ['Paul Newman', 'M', 1925, 2008, 'movie'],
-    ['Tony Curtis', 'M', 1925, 2010, 'movie'], ['Peter Sellers', 'M', 1925, 1980, 'movie'], ['Rod Steiger', 'M', 1925, 2002, 'movie'],
-    ['Sidney Poitier', 'M', 1927, 2022, 'movie'], ['Audrey Hepburn', 'F', 1929, 1993, 'movie'], ['Grace Kelly', 'F', 1929, 1982, 'movie'],
-    ['Marilyn Monroe', 'F', 1926, 1962, 'movie'], ['Elizabeth Taylor', 'F', 1932, 2011, 'movie'], ['James Dean', 'M', 1931, 1955, 'movie'],
-    ['Sean Connery', 'M', 1930, 2020, 'movie'], ['Sophia Loren', 'F', 1934, 0, 'movie'], ['Julie Andrews', 'F', 1935, 0, 'movie'],
-    ['Angela Lansbury', 'F', 1925, 2022, 'tv'], ['James Garner', 'M', 1928, 2014, 'tv'], ['James Earl Jones', 'M', 1931, 2024, 'movie'],
-    ['Peter O’Toole', 'M', 1932, 2013, 'movie'], ['Christopher Lee', 'M', 1922, 2015, 'movie'], ['Max von Sydow', 'M', 1929, 2020, 'movie'],
-    ['Gene Kelly', 'M', 1912, 1996, 'movie'], ['Jack Lemmon', 'M', 1925, 2001, 'movie'], ['David Niven', 'M', 1910, 1983, 'movie'],
-    ['Clint Eastwood', 'M', 1930, 0, 'movie'], ['Maggie Smith', 'F', 1934, 2024, 'tv'], ['Judi Dench', 'F', 1934, 0, 'movie'],
-    ['Ian McKellen', 'M', 1939, 0, 'movie'], ['Patrick Stewart', 'M', 1940, 0, 'tv'], ['Al Pacino', 'M', 1940, 0, 'movie'],
-    ['Robert De Niro', 'M', 1943, 0, 'movie'], ['Dustin Hoffman', 'M', 1937, 0, 'movie'], ['Anthony Hopkins', 'M', 1937, 0, 'movie'],
-    ['Helen Mirren', 'F', 1945, 0, 'movie'], ['Meryl Streep', 'F', 1949, 0, 'movie'], ['Morgan Freeman', 'M', 1937, 0, 'movie'],
-    ['Robert Redford', 'M', 1936, 2025, 'movie'], ['Robin Williams', 'M', 1951, 2014, 'movie'], ['James Caan', 'M', 1940, 2022, 'movie'],
-    ['Denzel Washington', 'M', 1954, 0, 'movie'], ['Tom Hanks', 'M', 1956, 0, 'movie'], ['Julia Roberts', 'F', 1967, 0, 'movie'],
-    ['Leonardo DiCaprio', 'M', 1974, 0, 'movie'], ['Brad Pitt', 'M', 1963, 0, 'movie'], ['Sandra Bullock', 'F', 1964, 0, 'movie'],
-    ['Nicole Kidman', 'F', 1967, 0, 'movie'], ['Cate Blanchett', 'F', 1969, 0, 'movie'], ['Keanu Reeves', 'M', 1964, 0, 'movie'],
-    ['Will Smith', 'M', 1968, 0, 'movie'], ['Jennifer Aniston', 'F', 1969, 0, 'tv'], ['George Clooney', 'M', 1961, 0, 'movie'],
-    ['Angelina Jolie', 'F', 1975, 0, 'movie'], ['Hugh Jackman', 'M', 1968, 0, 'movie'], ['Tom Cruise', 'M', 1962, 0, 'movie'],
-    ['Johnny Depp', 'M', 1963, 0, 'movie'], ['Matt Damon', 'M', 1970, 0, 'movie'], ['Ben Affleck', 'M', 1972, 0, 'movie'],
-    ['Robert Downey Jr.', 'M', 1965, 0, 'movie'], ['Philip Seymour Hoffman', 'M', 1967, 2014, 'movie'], ['Heath Ledger', 'M', 1979, 2008, 'movie'],
-    ['Chadwick Boseman', 'M', 1976, 2020, 'movie'], ['Alan Rickman', 'M', 1946, 2016, 'movie'], ['Daniel Day-Lewis', 'M', 1957, 0, 'movie'],
-    ['Emma Watson', 'F', 1990, 0, 'movie'], ['Natalie Portman', 'F', 1981, 0, 'movie'], ['Anne Hathaway', 'F', 1982, 0, 'movie'],
-    ['Keira Knightley', 'F', 1985, 0, 'movie'], ['Charlize Theron', 'F', 1975, 0, 'movie'], ['Salma Hayek', 'F', 1966, 0, 'movie'],
-    ['Penélope Cruz', 'F', 1974, 0, 'movie'], ['Michelle Yeoh', 'F', 1962, 0, 'movie'], ['Jackie Chan', 'M', 1954, 0, 'movie'],
-    ['Donnie Yen', 'M', 1963, 0, 'movie'], ['Gong Li', 'F', 1965, 0, 'movie'], ['Song Kang-ho', 'M', 1967, 0, 'movie'],
-    ['Shah Rukh Khan', 'M', 1965, 0, 'movie'], ['Amitabh Bachchan', 'M', 1942, 0, 'movie'], ['Priyanka Chopra', 'F', 1982, 0, 'movie'],
-    ['Deepika Padukone', 'F', 1986, 0, 'movie'], ['Dev Patel', 'M', 1990, 0, 'movie'], ['Riz Ahmed', 'M', 1982, 0, 'movie'],
-    ['Scarlett Johansson', 'F', 1984, 0, 'movie'], ['Ryan Gosling', 'M', 1980, 0, 'movie'], ['Jennifer Lawrence', 'F', 1990, 0, 'movie'],
-    ['Emma Stone', 'F', 1988, 0, 'movie'], ['Tom Holland', 'M', 1996, 0, 'movie'], ['Zendaya', 'F', 1996, 0, 'tv'],
-    ['Timothée Chalamet', 'M', 1995, 0, 'movie'], ['Florence Pugh', 'F', 1996, 0, 'movie'], ['Saoirse Ronan', 'F', 1994, 0, 'movie'],
-    ['Daniel Kaluuya', 'M', 1989, 0, 'movie'], ['Michael B. Jordan', 'M', 1987, 0, 'movie'], ['Lupita Nyong’o', 'F', 1983, 0, 'movie'],
-    ['Pedro Pascal', 'M', 1975, 0, 'tv'], ['Jodie Comer', 'F', 1993, 0, 'tv'], ['Millie Bobby Brown', 'F', 2004, 0, 'tv'],
-    ['Paul Mescal', 'M', 1996, 0, 'tv'], ['Jenna Ortega', 'F', 2002, 0, 'tv'], ['Jacob Elordi', 'M', 1997, 0, 'movie'],
-    ['Tessa Thompson', 'F', 1983, 0, 'movie'], ['Daniel Radcliffe', 'M', 1989, 0, 'movie'], ['Emma Thompson', 'F', 1959, 0, 'movie'],
-    ['Viola Davis', 'F', 1965, 0, 'movie'], ['Mark Ruffalo', 'M', 1967, 0, 'movie'], ['Ryan Reynolds', 'M', 1976, 0, 'movie'],
-    ['Chris Evans', 'M', 1981, 0, 'movie'], ['Chris Hemsworth', 'M', 1983, 0, 'movie'], ['Rami Malek', 'M', 1981, 0, 'tv'],
-    ['Anya Taylor-Joy', 'F', 1996, 0, 'movie'], ['Maya Hawke', 'F', 1998, 0, 'tv'], ['Bryan Cranston', 'M', 1956, 0, 'tv'],
-    ['Sarah Jessica Parker', 'F', 1965, 0, 'tv'], ['James Gandolfini', 'M', 1961, 2013, 'tv'], ['Steve Carell', 'M', 1962, 0, 'tv'],
-    ['Tina Fey', 'F', 1970, 0, 'comedian'], ['Eddie Murphy', 'M', 1961, 0, 'comedian'], ['Whoopi Goldberg', 'F', 1955, 0, 'comedian'],
-    ['Steve Martin', 'M', 1945, 0, 'comedian'], ['Mindy Kaling', 'F', 1979, 0, 'comedian'],
-    ['Frank Sinatra', 'M', 1915, 1998, 'pop'], ['Johnny Cash', 'M', 1932, 2003, 'pop'], ['Elvis Presley', 'M', 1935, 1977, 'pop'],
-    ['Aretha Franklin', 'F', 1942, 2018, 'pop'], ['Paul McCartney', 'M', 1942, 0, 'pop'], ['Mick Jagger', 'M', 1943, 0, 'pop'],
-    ['David Bowie', 'M', 1947, 2016, 'pop'], ['Tina Turner', 'F', 1939, 2023, 'pop'], ['Freddie Mercury', 'M', 1946, 1991, 'pop'],
-    ['Bob Dylan', 'M', 1941, 0, 'pop'], ['Elton John', 'M', 1947, 0, 'pop'], ['Prince', 'M', 1958, 2016, 'pop'],
-    ['Madonna', 'F', 1958, 0, 'pop'], ['Whitney Houston', 'F', 1963, 2012, 'pop'], ['Beyoncé', 'F', 1981, 0, 'pop'],
-    ['Taylor Swift', 'F', 1989, 0, 'pop'], ['Rihanna', 'F', 1988, 0, 'pop'], ['Bad Bunny', 'M', 1994, 0, 'rap'],
-    ['Billie Eilish', 'F', 2001, 0, 'pop'], ['Lady Gaga', 'F', 1986, 0, 'pop'], ['Amy Winehouse', 'F', 1983, 2011, 'pop'],
-    ['Selena Quintanilla', 'F', 1971, 1995, 'pop'], ['PSY', 'M', 1977, 0, 'kpop'], ['G-Dragon', 'M', 1988, 0, 'kpop'],
-    ['IU', 'F', 1993, 0, 'kpop'], ['Jeon Jung-kook', 'M', 1997, 0, 'kpop'], ['Lalisa Manobal', 'F', 1997, 0, 'kpop'],
-    ['Muhammad Ali', 'M', 1942, 2016, 'boxer'], ['Babe Ruth', 'M', 1895, 1948, 'sport'], ['Jackie Robinson', 'M', 1919, 1972, 'sport'],
-    ['Michael Jordan', 'M', 1963, 0, 'nba'], ['LeBron James', 'M', 1984, 0, 'nba'], ['Serena Williams', 'F', 1981, 0, 'tennis'],
-    ['Venus Williams', 'F', 1980, 0, 'tennis'], ['Tiger Woods', 'M', 1975, 0, 'sport'], ['Tom Brady', 'M', 1977, 0, 'nfl'],
-    ['Lionel Messi', 'M', 1987, 0, 'soccer'], ['Cristiano Ronaldo', 'M', 1985, 0, 'soccer'], ['Naomi Osaka', 'F', 1997, 0, 'tennis'],
-    ['Simone Biles', 'F', 1997, 0, 'sport'], ['David Beckham', 'M', 1975, 0, 'soccer'], ['Megan Rapinoe', 'F', 1985, 0, 'soccer'],
-    ['Usain Bolt', 'M', 1986, 0, 'sport'], ['Lewis Hamilton', 'M', 1985, 0, 'f1'], ['Niki Lauda', 'M', 1949, 2019, 'f1'],
-    ['Cindy Crawford', 'F', 1966, 0, 'model'], ['Naomi Campbell', 'F', 1970, 0, 'model'], ['Kate Moss', 'F', 1974, 0, 'model'],
-    ['Gisele Bündchen', 'F', 1980, 0, 'model'], ['Tyra Banks', 'F', 1973, 0, 'model'], ['Heidi Klum', 'F', 1973, 0, 'model'],
-    ['Kendall Jenner', 'F', 1995, 0, 'model'], ['Bella Hadid', 'F', 1996, 0, 'model'], ['Cara Delevingne', 'F', 1992, 0, 'model'],
-    ['Iman', 'F', 1955, 0, 'model'], ['Gordon Ramsay', 'M', 1966, 0, 'chef'], ['Martha Stewart', 'F', 1941, 0, 'chef'],
-    ['Vera Wang', 'F', 1949, 0, 'designer'], ['Ralph Lauren', 'M', 1939, 0, 'designer'], ['Donatella Versace', 'F', 1955, 0, 'designer']
+
+  var CATEGORIES = [
+    { id: 'film', icon: '🎬', name: 'Film & TV', desc: 'Movie stars, TV icons & directors', kinds: ['movie', 'tv', 'director'] },
+    { id: 'music', icon: '🎤', name: 'Music', desc: 'Pop, rap, R&B, rock, country & K-pop', kinds: ['pop', 'rap', 'rb', 'rock', 'country', 'kpop'] },
+    { id: 'sports', icon: '🏆', name: 'Sports', desc: 'NBA/WNBA, NFL, soccer, tennis, F1 & more', kinds: ['nba', 'nfl', 'soccer', 'tennis', 'f1', 'boxer', 'mma', 'sport'] },
+    { id: 'lifestyle', icon: '📸', name: 'Fashion & Culinary', desc: 'Supermodels, designers & celebrity chefs', kinds: ['model', 'designer', 'chef'] },
+    { id: 'media', icon: '🎙️', name: 'Comedy & Media', desc: 'Comedians, reality TV & digital creators', kinds: ['comedian', 'reality', 'influencer'] },
+    { id: 'tech', icon: '💻', name: 'Tech & Moguls', desc: 'Billionaire founders & media titans', kinds: ['tech'] }
   ];
+
+  function realList() { return (TL.celebdata && TL.celebdata.REAL_DATES) || []; }
   function kind(k) { return KINDS.filter(function (x) { return x.k === k; })[0]; }
-  function realEligible(q, g, y, age, forceKind, avoidNames) {
+  function categoryById(id) { return CATEGORIES.filter(function (c) { return c.id === id; })[0]; }
+
+  function genderMatches(g, interest) {
+    if (!interest || interest === 'A') return true;
+    return g === interest;
+  }
+
+  function realEligible(q, interest, y, age, forceKinds, avoidNames, ageSpread) {
     var kd = kind(q[4]), actualAge = y - q[2], full = q[0].toLowerCase();
-    if (q[1] !== g || !kd || forceKind && q[4] !== forceKind) return false;
-    if (actualAge < 19 || actualAge > 80 || Math.abs(actualAge - age) > 12 || q[3] && y > q[3]) return false;
-    if (y < kd.from || kd.ok && !kd.ok(g, y)) return false;
+    if (!kd || !genderMatches(q[1], interest)) return false;
+    if (forceKinds) {
+      if (typeof forceKinds === 'string' && q[4] !== forceKinds) return false;
+      if (Array.isArray(forceKinds) && forceKinds.indexOf(q[4]) < 0) return false;
+    }
+    var spread = ageSpread || 14;
+    if (actualAge < 18 || actualAge > 85 || Math.abs(actualAge - age) > spread || (q[3] && y > q[3])) return false;
+    if (y < kd.from || (kd.ok && !kd.ok(q[1], y))) return false;
     var meName = (String(me().first || '') + ' ' + String(me().last || '')).toLowerCase();
-    if (full === meName || avoidNames && avoidNames.indexOf(full) >= 0) return false;
+    if (full === meName || (avoidNames && avoidNames.indexOf(full) >= 0)) return false;
     return !(S().people || []).some(function (p) { return (String(p.first || '') + ' ' + String(p.last || '')).toLowerCase() === full; });
   }
+
+  function buildFromReal(q) {
+    var y = S().year, kd = kind(q[4]);
+    var actualAge = U.clamp(y - q[2], 18, 88);
+    var wealth = q[9] ? E.$(q[9] * 1e6) : E.$(U.rand(10, 180) * 1e6);
+    var c = E.makePerson({ gender: q[1], age: actualAge, role: 'partner', job: kd.job(q[1], y), money: wealth });
+    var parts = q[0].trim().split(/\s+/);
+    c.first = parts.shift();
+    c.last = parts.join(' ');
+    c.real = true;
+    c.looks = q[8] ? U.clamp(q[8], 60, 100) : U.rand(76, 97);
+    if (Array.isArray(q[5]) && q[5].length) c.traits = q[5].slice();
+    c.celeb = {
+      kind: kd.k,
+      icon: kd.icon,
+      fame: q[7] ? U.clamp(q[7], 55, 99) : U.rand(75, 99),
+      bio: q[6] || ''
+    };
+    return c;
+  }
+
   function coupleName(p) {
     var a = String(me().first || ''), b = String(p.first || '');
     var name = a.slice(0, Math.ceil(a.length / 2)) + b.slice(Math.floor(b.length / 2));
@@ -135,7 +114,7 @@ TL.celebs = (function () {
     if (j.music || s.music) return 'music';
     if (j.hoops) return 'hoops';
     if (j.pro) return 'sports';
-    if (s.creator && s.creator.subs > 100000 || s.channel && s.channel.subs > 100000) return 'creator';
+    if ((s.creator && s.creator.subs > 100000) || (s.channel && s.channel.subs > 100000)) return 'creator';
     return null;
   }
   // The famous side of dating opens with fame, serious money or a famous job.
@@ -147,24 +126,32 @@ TL.celebs = (function () {
 
   function make(forceKind, avoidNames, attempts) {
     var m = me(), y = S().year;
-    var g = m.interest === 'A' || !m.interest ? (U.chance(0.5) ? 'M' : 'F') : m.interest;
-    var pool = KINDS.filter(function (x) { return y >= x.from && (!x.ok || x.ok(g, y)); });
-    if (!pool.length) return null; // before the age of celebrity
-    var fits = REAL_DATES.filter(function (q) { return realEligible(q, g, y, m.age, forceKind, avoidNames); });
-    var real = fits.length && U.chance(0.5) ? U.pick(fits) : null;
-    var kd = real ? kind(real[4]) : forceKind ? kind(forceKind) || U.pick(pool) : U.pick(pool);
-    var age = real ? y - real[2] : U.clamp(m.age + U.rand(-6, 6), 19, 75);
-    if (!real && (kd.k === 'nba' || kd.k === 'nfl' || kd.k === 'soccer' || kd.k === 'tennis')) age = U.clamp(age, 20, 37);
-    if (!real && (kd.k === 'model' || kd.k === 'influencer')) age = U.clamp(age, 19, 45);
-    var c = E.makePerson({ gender: g, age: age, role: 'partner', job: kd.job(g, y), money: E.$(U.rand(3, 120) * 1e6) });
-    if (real) {
-      var parts = real[0].trim().split(/\s+/);
-      c.first = parts.shift(); c.last = parts.join(' '); c.real = true;
+    var interest = m.interest || 'A';
+    var g = interest === 'A' ? (U.chance(0.5) ? 'M' : 'F') : interest;
+    var pool = KINDS.filter(function (x) {
+      if (forceKind && x.k !== forceKind) return false;
+      return y >= x.from && (!x.ok || x.ok(g, y));
+    });
+    if (!pool.length && forceKind) {
+      var fk = kind(forceKind);
+      if (fk && y >= fk.from) pool = [fk];
     }
-    c.looks = real ? U.rand(75, 97) : U.clamp(Math.round(U.gauss(kd.k === 'model' ? 92 : 80, 7)), 60, 100);
-    c.celeb = { kind: kd.k, icon: kd.icon, fame: real ? U.rand(75, 99) : U.rand(55, 97) };
-    // Fame does things to people.
-    if (U.chance(0.45)) { var t = U.pick(['Ambitious', 'Jealous', 'Moody', 'Outgoing', 'Greedy'].filter(function (x) { return c.traits.indexOf(x) < 0; })); if (t) c.traits[0] = t; }
+    if (!pool.length) return null; // before the age of celebrity
+    var fits = realList().filter(function (q) { return realEligible(q, interest, y, m.age, forceKind, avoidNames, 16); });
+    var real = fits.length && U.chance(0.7) ? U.pick(fits) : null;
+    if (real) return buildFromReal(real);
+    var kd = forceKind ? (kind(forceKind) || U.pick(pool)) : U.pick(pool);
+    if (kd.ok && !kd.ok(g, y)) g = g === 'M' ? 'F' : 'M';
+    var age = U.clamp(m.age + U.rand(-6, 6), 19, 75);
+    if (kd.k === 'nba' || kd.k === 'nfl' || kd.k === 'soccer' || kd.k === 'tennis' || kd.k === 'mma') age = U.clamp(age, 20, 37);
+    if (kd.k === 'model' || kd.k === 'influencer' || kd.k === 'kpop') age = U.clamp(age, 19, 40);
+    var c = E.makePerson({ gender: g, age: age, role: 'partner', job: kd.job(g, y), money: E.$(U.rand(3, 120) * 1e6) });
+    c.looks = U.clamp(Math.round(U.gauss(kd.k === 'model' ? 92 : 80, 7)), 60, 100);
+    c.celeb = { kind: kd.k, icon: kd.icon, fame: U.rand(55, 95), bio: '' };
+    if (U.chance(0.45)) {
+      var t = U.pick(['Ambitious', 'Jealous', 'Moody', 'Outgoing', 'Greedy'].filter(function (x) { return c.traits.indexOf(x) < 0; }));
+      if (t) c.traits[0] = t;
+    }
     var fullName = (String(c.first || '') + ' ' + String(c.last || '')).toLowerCase();
     if (avoidNames && avoidNames.indexOf(fullName) >= 0 && (attempts || 0) < 8) return make(forceKind, avoidNames, (attempts || 0) + 1);
     return c;
@@ -174,8 +161,8 @@ TL.celebs = (function () {
   function odds(c, party) {
     var m = me(), s = S(), kd = kind(c.celeb.kind);
     var p = 0.08 + s.fame / 250 + (m.looks - 60) / 300 - (c.celeb.fame - 55) / 250 + (TL.talents && TL.talents.has('charm') ? 0.08 : 0)
-      + (myIndustry() && myIndustry() === kd.ind ? 0.1 : 0) + (s.money >= E.$(1e7) ? 0.05 : 0) + (party ? 0.12 : 0);
-    return U.clamp(p, 0.03, 0.8);
+      + (kd && myIndustry() && myIndustry() === kd.ind ? 0.1 : 0) + (s.money >= E.$(1e7) ? 0.05 : 0) + (party ? 0.12 : 0);
+    return U.clamp(p, 0.03, 0.82);
   }
   function oddsWord(p) { return p >= 0.5 ? 'Good chance' : p >= 0.3 ? 'Decent chance' : p >= 0.15 ? 'Long shot' : 'Very long shot'; }
 
@@ -187,7 +174,179 @@ TL.celebs = (function () {
     var couple = ensureCouple(c);
     E.stat('happy', 12); E.fame(4);
     E.log(c.celeb.icon + ' ' + couple + ' is the internet\'s new power couple: I\'m dating ' + c.first + ' ' + c.last + ', the ' + c.job.toLowerCase() + '!', 'good');
-    return done(good(how + ' ' + c.first + ' ' + c.last + ' and I are officially dating! ' + c.celeb.icon + '💕'));
+    if (TL.social && TL.social.celebrityBuzz) {
+      TL.social.celebrityBuzz(c, 'dating');
+    } else if (TL.world && TL.world.pushWorldFeed) {
+      TL.world.pushWorldFeed({
+        icon: '💞', who: 'TabloidWire', handle: '@tabloidwire',
+        text: 'BREAKING: ' + me().first + ' ' + me().last + ' and ' + c.first + ' ' + c.last + ' are officially dating! Fans are already calling them #' + couple + ' 🔥',
+        kind: 'player'
+      });
+    }
+    return done(good(how + ' ' + c.first + ' ' + c.last + ' and I are officially dating! Social media is blowing up over #' + couple + '! ' + c.celeb.icon + '💕'));
+  }
+
+  // Track which celebrity names have been tried this year so status persists across menus.
+  function triedMap() {
+    var ya = S().yearActs;
+    if (!ya.celebTried) ya.celebTried = {};
+    return ya.celebTried;
+  }
+  function celebKey(c) { return (String(c.first || '') + ' ' + String(c.last || '')).trim().toLowerCase(); }
+  function triedState(c) { return triedMap()[celebKey(c)] || (c.tried ? (c.won ? 'won' : 'no') : null); }
+  function markTried(c, won) { c.tried = true; c.won = !!won; triedMap()[celebKey(c)] = won ? 'won' : 'no'; }
+
+  // Cached real-star objects for this year so fame/age stay stable while browsing.
+  function realPool(kindsFilter) {
+    var m = me(), y = S().year, ya = S().yearActs;
+    if (!ya.celebCache) ya.celebCache = {};
+    var interest = m.interest || 'A';
+    var eligible = realList().filter(function (q) {
+      return realEligible(q, interest, y, m.age, kindsFilter || null, null, 20);
+    });
+    return eligible.map(function (q) {
+      var key = q[0].toLowerCase();
+      if (!ya.celebCache[key]) ya.celebCache[key] = buildFromReal(q);
+      return ya.celebCache[key];
+    }).sort(function (a, b) {
+      return (b.celeb.fame - a.celeb.fame) || (b.looks - a.looks);
+    });
+  }
+
+  function celebRow(c) {
+    var p = odds(c), st = triedState(c);
+    var bio = c.celeb.bio ? c.celeb.bio + ' · ' : '';
+    var sub = c.job + ' · ' + bio + 'Fame ' + c.celeb.fame + ' · Looks ' + c.looks + '% · ' + (c.traits || []).join(', ') + (st ? '' : ' · ' + oddsWord(p));
+    return {
+      icon: c.celeb.icon,
+      label: c.first + (c.last ? ' ' + c.last : '') + ', ' + c.age + (c.real ? ' ⭐' : ''),
+      sub: sub,
+      right: st ? (st === 'won' ? '💕' : '✖') : '👉',
+      disabled: !!st,
+      onClick: function () { approach(c); }
+    };
+  }
+
+  function kindListMenu(kd) {
+    ui().menu(kd.icon + ' ' + kd.label, function () {
+      var stars = realPool(kd.k);
+      var ya = S().yearActs;
+      var genKey = 'cgen_' + kd.k;
+      var generated = ya[genKey] || [];
+      var items = [{ info: true, html: '<p class="muted">' + U.esc(kd.label) + ' eligible in ' + S().year + ' (' + stars.length + ' real ' + (stars.length === 1 ? 'star' : 'stars') + '). Tap anyone to shoot your shot.</p>' }];
+      if (E.partner()) items.push({ info: true, html: '<p class="small muted">I\'m in a relationship, so anything here stays friendly.</p>' });
+      if (stars.length) {
+        items.push({ section: '⭐ Real ' + kd.label });
+        stars.forEach(function (c) { items.push(celebRow(c)); });
+      }
+      if (generated.length) {
+        items.push({ section: '✨ Rising & VIP Faces' });
+        generated.forEach(function (c) { items.push(celebRow(c)); });
+      }
+      if (generated.length < 3 && S().year >= kd.from) {
+        items.push({ section: 'Meet Someone New' });
+        items.push({
+          icon: '🎲',
+          label: 'Scout a rising ' + kd.job(me().interest === 'F' ? 'F' : 'M', S().year).toLowerCase(),
+          sub: (3 - generated.length) + ' scouts left this year',
+          onClick: function () {
+            var avoid = stars.concat(generated).map(celebKey);
+            var mk = make(kd.k, avoid);
+            if (!mk) return done('No new faces in ' + kd.label.toLowerCase() + ' right now.');
+            ya[genKey] = generated.concat([mk]);
+            ui().refresh();
+          }
+        });
+      }
+      if (!stars.length && !generated.length) {
+        items.push({ info: true, html: '<p class="muted">No real stars in this category match your era and age range right now. Try scouting a rising star above or browsing another category.</p>' });
+      }
+      return items;
+    });
+  }
+
+  function categoryMenu(cat) {
+    ui().menu(cat.icon + ' ' + cat.name, function () {
+      var y = S().year;
+      var activeKinds = cat.kinds.map(kind).filter(function (kd) { return kd && y >= kd.from; });
+      if (activeKinds.length === 1) {
+        // Single-kind category (like Tech & Moguls): render directly.
+        var kd = activeKinds[0], stars = realPool(kd.k);
+        var ya = S().yearActs, genKey = 'cgen_' + kd.k, generated = ya[genKey] || [];
+        var single = [{ info: true, html: '<p class="muted">' + U.esc(cat.desc) + ' · ' + stars.length + ' real ' + (stars.length === 1 ? 'star' : 'stars') + ' eligible in ' + y + '.</p>' }];
+        if (E.partner()) single.push({ info: true, html: '<p class="small muted">I\'m in a relationship, so anything here stays friendly.</p>' });
+        if (stars.length) {
+          single.push({ section: '⭐ Real ' + kd.label });
+          stars.forEach(function (c) { single.push(celebRow(c)); });
+        }
+        if (generated.length) {
+          single.push({ section: '✨ Rising & VIP Faces' });
+          generated.forEach(function (c) { single.push(celebRow(c)); });
+        }
+        if (generated.length < 3) {
+          single.push({ section: 'Meet Someone New' });
+          single.push({
+            icon: '🎲',
+            label: 'Meet a rising mogul',
+            sub: (3 - generated.length) + ' introductions left this year',
+            onClick: function () {
+              var mk = make(kd.k, stars.concat(generated).map(celebKey));
+              if (!mk) return done('Nobody new right now.');
+              ya[genKey] = generated.concat([mk]);
+              ui().refresh();
+            }
+          });
+        }
+        return single;
+      }
+      var allInCat = realPool(cat.kinds);
+      var items = [{ info: true, html: '<p class="muted">' + U.esc(cat.desc) + ' · ' + allInCat.length + ' real stars eligible in ' + y + '.</p>' }];
+      if (E.partner()) items.push({ info: true, html: '<p class="small muted">I\'m in a relationship, so anything here stays friendly.</p>' });
+      items.push({ section: 'Sub-categories' });
+      activeKinds.forEach(function (kd) {
+        var count = realPool(kd.k).length;
+        items.push({
+          icon: kd.icon,
+          label: kd.label,
+          sub: count ? U.plural(count, 'real star') + ' available' : 'Scout rising stars',
+          right: count ? String(count) : '›',
+          onClick: function () { kindListMenu(kd); }
+        });
+      });
+      if (allInCat.length) {
+        items.push({ section: '🔥 Top Stars in ' + cat.name });
+        allInCat.slice(0, 8).forEach(function (c) { items.push(celebRow(c)); });
+      }
+      return items;
+    });
+  }
+
+  function searchCelebrities() {
+    ui().prompt('🔎 Search celebrities', 'Search by name, trait (e.g. Funny, Romantic, Athletic), or vibe:', '', function (q) {
+      var term = String(q || '').trim().toLowerCase();
+      if (!term) return;
+      var matches = realPool(null).filter(function (c) {
+        var hay = (c.first + ' ' + c.last + ' ' + (c.job || '') + ' ' + (c.celeb.bio || '') + ' ' + (c.traits || []).join(' ')).toLowerCase();
+        return hay.indexOf(term) >= 0;
+      });
+      ui().menu('🔎 "' + q.trim().slice(0, 24) + '"', function () {
+        if (!matches.length) return [{ info: true, html: '<p class="muted">No eligible celebrities matched "' + U.esc(q.trim()) + '" in ' + S().year + ' for your age and dating preferences.</p>' }];
+        var items = [{ info: true, html: '<p class="muted">' + U.plural(matches.length, 'match') + ' found.</p>' }];
+        matches.slice(0, 40).forEach(function (c) { items.push(celebRow(c)); });
+        return items;
+      });
+    }, 60);
+  }
+
+  function browseAllStars() {
+    var all = realPool(null);
+    ui().menu('⭐ All eligible stars (' + all.length + ')', function () {
+      if (!all.length) return [{ info: true, html: '<p class="muted">No real stars match your era and age range right now.</p>' }];
+      var items = [{ info: true, html: '<p class="muted">Top real celebrities active in ' + S().year + ' matching your dating preferences, sorted by fame.</p>' }];
+      all.slice(0, 60).forEach(function (c) { items.push(celebRow(c)); });
+      if (all.length > 60) items.push({ info: true, html: '<p class="small muted">Showing top 60 of ' + all.length + '. Browse by category or use Search to find specific stars.</p>' });
+      return items;
+    });
   }
 
   function menu() {
@@ -198,37 +357,99 @@ TL.celebs = (function () {
       var names = [];
       for (var i = 0; i < 5; i++) {
         var mk = make(null, names);
-        if (mk) { list.push(mk); names.push((String(mk.first || '') + ' ' + String(mk.last || '')).toLowerCase()); }
+        if (mk) { list.push(mk); names.push(celebKey(mk)); }
       }
     }
     ui().menu('Celebrity dating ⭐', function () {
-      var items = [{ info: true, html: '<p class="muted">An invite-only dating app for famous people. My fame and looks against theirs decide it; working in the same industry helps. New faces every year.</p>' }];
+      var y = S().year, totalReal = realPool(null).length;
+      var items = [{ info: true, html: '<p class="muted">An invite-only dating network for famous people. Your fame, looks, and industry decide your odds. ' + (totalReal ? '<b>' + totalReal + ' real stars</b> are active in your circle right now.' : 'New faces arrive every year.') + '</p>' }];
       if (E.partner()) items.push({ info: true, html: '<p class="small muted">I\'m in a relationship, so anything here stays friendly.</p>' });
-      ya.celebs.forEach(function (c) {
-        var p = odds(c);
-        items.push({ icon: c.celeb.icon, label: c.first + ' ' + c.last + ', ' + c.age, sub: c.job + ' · Fame ' + c.celeb.fame + ' · Looks ' + c.looks + '% · ' + c.traits.join(', ') + (c.tried ? '' : ' · ' + oddsWord(p)),
-          right: c.tried ? (c.won ? '💕' : '✖') : '👉', disabled: !!c.tried, onClick: function () { approach(c); } });
+
+      items.push({ section: '🗂️ Browse by Category' });
+      CATEGORIES.forEach(function (cat) {
+        var activeKinds = cat.kinds.map(kind).filter(function (kd) { return kd && y >= kd.from; });
+        if (!activeKinds.length) return;
+        var count = realPool(cat.kinds).length;
+        items.push({
+          icon: cat.icon,
+          label: cat.name,
+          sub: cat.desc + (count ? ' · ' + U.plural(count, 'real star') : ''),
+          right: count ? String(count) : '›',
+          onClick: function () { categoryMenu(cat); }
+        });
       });
+
+      items.push({ section: '🔍 Discover' });
+      items.push({ icon: '🔎', label: 'Search celebrities', sub: 'Filter by name, trait, or vibe', onClick: searchCelebrities });
+      if (totalReal) items.push({ icon: '🌟', label: 'Top eligible real stars', sub: 'Browse ' + totalReal + ' active stars sorted by fame', right: String(totalReal), onClick: browseAllStars });
+
+      items.push({ section: '✨ Featured Matches This Year' });
+      ya.celebs.forEach(function (c) { items.push(celebRow(c)); });
       return items;
     });
   }
+
   function approach(c) {
     var party = E.$(20000);
-    ui().choose(c.celeb.icon + ' ' + c.first + ' ' + c.last, c.first + ' is ' + E.an(c.job.toLowerCase()) + ' with ' + c.traits.join(' and ').toLowerCase() + ' energy. How do I make my move?', [
-      { label: '💬 Slide into their DMs (' + oddsWord(odds(c)).toLowerCase() + ')', fn: function () { tryIt(c, false); } },
-      { label: '🥂 Get introduced at an exclusive party (' + E.fmt(party) + ')', fn: function () { if (S().money < party) return done(bad('I can\'t afford the party circuit right now.')); E.addMoney(-party); tryIt(c, true); } }
-    ]);
+    var full = c.first + (c.last ? ' ' + c.last : '');
+    var bio = c.celeb.bio ? c.celeb.bio + '. ' : '';
+    var desc = full + ' is ' + E.an(c.job.toLowerCase()) + ' (' + E.fmt(c.money || 0) + ' net worth). ' + bio
+      + 'Traits: ' + (c.traits || []).join(', ') + '. How do I make my move?';
+    var choices = [
+      { label: '💬 Slide into their DMs (' + oddsWord(odds(c)).toLowerCase() + ')', fn: function () { tryIt(c, false); } }
+    ];
+    if (TL.nano && TL.nano.on()) {
+      choices.push({ label: '✨ Write a custom DM (Gemini Nano)', fn: function () { customNanoDm(c); } });
+    }
+    choices.push({
+      label: '🥂 Get introduced at an exclusive party (' + E.fmt(party) + ', ' + oddsWord(odds(c, true)).toLowerCase() + ')',
+      fn: function () {
+        if (S().money < party) return done(bad('I can\'t afford the party circuit right now.'));
+        E.addMoney(-party);
+        tryIt(c, true);
+      }
+    });
+    ui().choose(c.celeb.icon + ' ' + full, desc, choices);
   }
+
+  function customNanoDm(c) {
+    var full = c.first + (c.last ? ' ' + c.last : '');
+    ui().prompt('✨ DM ' + full, 'Write your opening message to ' + full + ' (' + (c.traits || []).join(', ').toLowerCase() + '):', '', function (msg) {
+      if (!msg) return;
+      var s0 = S(), y0 = s0.year;
+      var won = U.chance(U.clamp(odds(c, false) + 0.06, 0.05, 0.86));
+      markTried(c, won);
+      var prompt = (TL.nano.context ? TL.nano.context() + '\n' : '') +
+        'Celebrity: ' + full + ', ' + c.job + ', age ' + c.age + (c.celeb.bio ? ' (' + c.celeb.bio + ')' : '') +
+        ', traits: ' + (c.traits || []).join(', ') + ', fame ' + c.celeb.fame + '/100.\n' +
+        'The player slid into ' + full + '\'s DMs with: "' + msg + '".\n' +
+        (won
+          ? 'Write a short, charming, in-character DM reply from ' + c.first + ' saying yes to going out on a date.'
+          : 'Write a short, polite or witty in-character DM reply from ' + c.first + ' turning down the date.');
+      ui().toast('Waiting for ' + c.first + ' to reply…');
+      TL.nano.ask(prompt, 120, function (reply) {
+        if (S() !== s0 || s0.year !== y0 || s0.dead) return;
+        if (won) {
+          var intro = reply ? c.first + ' replied: "' + reply + '"' : c.first + ' slid right back into my DMs.';
+          startDating(c, intro);
+        } else {
+          E.stat('happy', -3);
+          done(reply ? c.first + ' replied: "' + reply + '"' : 'Left on read by ' + c.first + '. 💀');
+        }
+      }, 45);
+    }, 180);
+  }
+
   function tryIt(c, party) {
-    c.tried = true;
-    if (U.chance(odds(c, party))) { c.won = true; return startDating(c, party ? 'We talked all night at the party.' : c.first + ' slid back into my DMs.'); }
+    var won = U.chance(odds(c, party));
+    markTried(c, won);
+    if (won) return startDating(c, party ? 'We talked all night at the party.' : c.first + ' slid back into my DMs.');
     E.stat('happy', -3);
     return done(U.pick(party ? [c.first + ' was polite, then disappeared with their entourage.', c.first + '\'s publicist steered them away from me all night.'] : ['Left on read by ' + c.first + '. 💀', c.first + ' never answered. Their team probably filters DMs.', c.first + ' replied with a single 👍. That\'s a no.']));
   }
 
   // ---- meeting real stars. Encounters can be brief moments; some can also
   // become real relationships with the full celebrity fallout.
-  // [name, first year, last year active] (a star who has died stops appearing).
   // [name, first year, last year active, genre]
   var MUSIC = [['Billie Holiday', 1935, 1959, 'Jazz'], ['Ella Fitzgerald', 1935, 1990, 'Jazz'], ['Louis Armstrong', 1925, 1971, 'Jazz'], ['Duke Ellington', 1925, 1974, 'Jazz'], ['Frank Sinatra', 1940, 1990, 'Pop'], ['Miles Davis', 1949, 1991, 'Jazz'], ['Elvis Presley', 1956, 1977, 'Rock'], ['Johnny Cash', 1955, 2003, 'Country'], ['Ray Charles', 1955, 2004, 'R&B'], ['Aretha Franklin', 1961, 2017, 'R&B'], ['Paul McCartney', 1962, 2030, 'Rock'], ['Bob Dylan', 1962, 2030, 'Indie'], ['Mick Jagger', 1963, 2030, 'Rock'], ['Stevie Wonder', 1963, 2030, 'R&B'], ['Diana Ross', 1964, 2020, 'R&B'], ['Dolly Parton', 1967, 2035, 'Country'], ['Elton John', 1970, 2025, 'Pop'], ['Willie Nelson', 1970, 2030, 'Country'], ['Michael Jackson', 1971, 2009, 'Pop'], ['Bruce Springsteen', 1973, 2030, 'Rock'], ['Prince', 1979, 2016, 'R&B'], ['Madonna', 1983, 2030, 'Pop'], ['Whitney Houston', 1985, 2012, 'R&B'], ['Gloria Estefan', 1985, 2020, 'Latin'], ['Mariah Carey', 1990, 2035, 'R&B'], ['Celine Dion', 1990, 2030, 'Pop'], ['Garth Brooks', 1989, 2030, 'Country'], ['Tupac Shakur', 1991, 1996, 'Hip Hop'], ['Dr. Dre', 1992, 2030, 'Hip Hop'], ['Thom Yorke', 1993, 2030, 'Indie'], ['Jay-Z', 1996, 2035, 'Hip Hop'], ['Usher', 1997, 2035, 'R&B'], ['Beyoncé', 1998, 2040, 'R&B'], ['Britney Spears', 1998, 2016, 'Pop'], ['Shakira', 1998, 2035, 'Latin'], ['Ricky Martin', 1998, 2030, 'Latin'], ['Eminem', 1999, 2035, 'Hip Hop'], ['Avicii', 2011, 2018, 'EDM'], ['Travis Scott', 2015, 2040, 'Hip Hop'], ['Rihanna', 2005, 2035, 'Pop'], ['Taylor Swift', 2006, 2045, 'Pop'], ['Adele', 2008, 2040, 'Pop'], ['Lady Gaga', 2008, 2045, 'Pop'], ['Drake', 2009, 2040, 'Hip Hop'], ['David Guetta', 2009, 2035, 'EDM'], ['Calvin Harris', 2009, 2035, 'EDM'], ['Bruno Mars', 2010, 2040, 'Pop'], ['Skrillex', 2011, 2035, 'EDM'], ['Ed Sheeran', 2011, 2040, 'Pop'], ['Kendrick Lamar', 2011, 2045, 'Hip Hop'], ['Lana Del Rey', 2012, 2040, 'Indie'], ['Ariana Grande', 2013, 2045, 'Pop'], ['Luke Combs', 2017, 2045, 'Country'], ['SZA', 2017, 2045, 'R&B'], ['Phoebe Bridgers', 2017, 2045, 'Indie'], ['Bad Bunny', 2018, 2045, 'Latin'], ['Karol G', 2018, 2045, 'Latin'], ['Billie Eilish', 2019, 2050, 'Pop'], ['Marshmello', 2016, 2045, 'EDM'], ['Olivia Rodrigo', 2021, 2050, 'Pop'], ['Morgan Wallen', 2020, 2045, 'Country']];
   var SPORT = [['Babe Ruth', 1920, 1935], ['Jackie Robinson', 1947, 1956], ['Pelé', 1957, 1977], ['Muhammad Ali', 1960, 1981], ['Billie Jean King', 1966, 1983], ['Wayne Gretzky', 1979, 1999], ['Tiger Woods', 1996, 2020], ['Venus Williams', 1997, 2020], ['Serena Williams', 1998, 2022], ['Tom Brady', 2000, 2022], ['Cristiano Ronaldo', 2003, 2028], ['Lionel Messi', 2005, 2030], ['Megan Rapinoe', 2006, 2023], ['Usain Bolt', 2008, 2017], ['Simone Biles', 2013, 2024], ['Patrick Mahomes', 2018, 2035], ['Shohei Ohtani', 2018, 2035]];
@@ -290,13 +511,174 @@ TL.celebs = (function () {
     var p = E.partner && E.partner();
     return p && p.celeb && p.alive && ['partner', 'fiance', 'spouse'].indexOf(p.role) >= 0 ? p : null;
   }
+  function celebPopupCount() {
+    return (S().pending || []).filter(function (x) { return /^(celeb_|spot_|st_)/.test(x.id); }).length;
+  }
+  function queueCeleb(id, data) {
+    var s = S();
+    if (celebPopupCount() >= 1) return false;
+    if ((s.pending || []).some(function (x) { return x.id === id; })) return false;
+    s.pending.push({ id: id, data: data || {} });
+    return true;
+  }
+  function careerPerkLabel(p) {
+    if (!p || !p.celeb) return '';
+    var kd = kind(p.celeb.kind);
+    if (!kd) return 'VIP Fame & Press Access';
+    return {
+      acting: '🎬 Hollywood & Acting Doors',
+      music: '🎤 Studio & Music Industry Access',
+      hoops: '🏀 Courtside & Pro Sports Circle',
+      sports: '🏆 VIP Sports & Endorsement Network',
+      model: '📸 High-Fashion & Brand Deals',
+      creator: '📱 Viral Clout & Media Circle',
+      business: '💻 Venture Capital & Mogul Network'
+    }[kd.ind] || '⭐ VIP Fame & Press Access';
+  }
+  function bigNightLabel(k) {
+    return {
+      movie: 'Walk their movie premiere red carpet', tv: 'Attend the Emmys together', director: 'Attend Cannes Film Festival',
+      pop: 'Go backstage at their stadium tour', rap: 'Hit their album release after-party', rb: 'Attend the Grammys together',
+      rock: 'Go backstage at their arena show', country: 'Walk the CMA Awards carpet', kpop: 'Attend their Seoul showcase VIP',
+      nba: 'Sit courtside at their big game', nfl: 'Watch from their VIP stadium suite', soccer: 'Sit VIP at their championship match',
+      tennis: 'Sit in their players’ box at a major', f1: 'Join them in the F1 Paddock Club', boxer: 'Sit ringside at their title fight',
+      mma: 'Sit cageside at their main event', sport: 'Walk the ESPYs red carpet',
+      model: 'Attend the Met Gala together', designer: 'Sit front row at Paris Fashion Week', chef: 'Host a private Michelin tasting',
+      comedian: 'Attend their comedy special taping', reality: 'Film a cameo on their show', influencer: 'Co-host a viral livestream',
+      tech: 'Join them at their keynote & gala'
+    }[k] || 'Attend a VIP gala together';
+  }
+  function partnerItems(p) {
+    if (!p || !p.celeb) return [];
+    var ya = S().yearActs || (S().yearActs = {});
+    var used = function (k) { return ya[k] || 0; };
+    var use = function (k) { ya[k] = (ya[k] || 0) + 1; };
+    var items = [];
+    var couple = ensureCouple(p);
+    var kd = kind(p.celeb.kind);
+    var bigKey = 'celebbig' + p.id;
+    items.push({
+      icon: p.celeb.icon,
+      label: bigNightLabel(p.celeb.kind),
+      sub: used(bigKey) ? 'Done this year' : 'Fame, rel & press boost',
+      disabled: !!used(bigKey),
+      onClick: function () {
+        use(bigKey);
+        E.rel(p, U.rand(6, 12)); E.fame(U.rand(2, 4)); E.stat('happy', 6);
+        if (S().year >= 2008) S().followers = (S().followers || 0) + p.celeb.fame * U.rand(120, 400);
+        if (TL.spotlight) TL.spotlight.image(2);
+        if (TL.world && TL.world.pushWorldFeed) {
+          TL.world.pushWorldFeed({
+            icon: '✨', who: 'PopCultureDaily', handle: '@popculturedaily',
+            text: '#' + couple + ' stole the show tonight as ' + me().first + ' joined ' + p.first + ' ' + p.last + ' in the spotlight! 📸',
+            kind: 'player'
+          });
+        }
+        done(good('I went with ' + p.first + ' to ' + bigNightLabel(p.celeb.kind).toLowerCase() + '. Cameras couldn\'t stop flashing! ✨'));
+      }
+    });
+    var jetKey = 'celebjet' + p.id;
+    var jetCost = (p.money || 0) >= E.$(5e7) ? 0 : E.$(25000);
+    items.push({
+      icon: '✈️',
+      label: 'Private jet getaway',
+      sub: used(jetKey) ? 'Done this year' : (jetCost ? E.fmt(jetCost) : p.first + ' is covering the jet'),
+      disabled: !!used(jetKey),
+      onClick: function () {
+        if (jetCost && S().money < jetCost) return done(bad('I can\'t afford a private jet right now.'));
+        if (jetCost) E.addMoney(-jetCost);
+        use(jetKey);
+        var dest = U.pick(['Monaco', 'Lake Como', 'St. Barts', 'Aspen', 'Kyoto', 'Amalfi Coast', 'Bora Bora']);
+        E.rel(p, U.rand(8, 15)); E.stat('happy', 10); E.stat('health', 3); E.fame(1);
+        done(good('We flew private to ' + dest + ' for a weekend away from the noise. ' + p.first + ' couldn\'t stop smiling. ✈️🥂'));
+      }
+    });
+    var doorKey = 'celebdoor' + p.id;
+    items.push({
+      icon: '🚪',
+      label: 'Leverage their connections',
+      sub: used(doorKey) ? 'Done this year' : careerPerkLabel(p),
+      disabled: !!used(doorKey),
+      onClick: function () {
+        use(doorKey);
+        var s = S(), ind = kd ? kd.ind : '';
+        if (ind === 'acting' && s.acting && !s.acting.retired) {
+          s.acting.rep = U.clamp((s.acting.rep || 0) + 6, 0, 100); E.fame(2);
+          return done(good(p.first + ' introduced me to top casting directors and studio heads. Acting reputation +6! 🎬'));
+        }
+        if (ind === 'music' && s.music && !s.music.retired) {
+          var fans = Math.round(p.celeb.fame * U.rand(1500, 4500));
+          if (TL.music && TL.music.addFans) TL.music.addFans(fans); else s.music.fans += fans;
+          s.music.buzz = U.clamp((s.music.buzz || 0) + 10, 0, 100);
+          return done(good(p.first + ' shouted out my music and got me into an A-list studio. Huge buzz! 🎤'));
+        }
+        if (ind === 'business') {
+          var grant = E.$(U.rand(150, 600) * 1000);
+          E.addMoney(grant); E.fame(1);
+          return done(good(p.first + ' introduced me to Silicon Valley investors and landed me a ' + E.fmt(grant) + ' advisory deal! 💻'));
+        }
+        if (s.job && typeof s.job.perf === 'number') {
+          s.job.perf = U.clamp(s.job.perf + 12, 0, 100); E.fame(1);
+          return done(good(p.first + '\'s name opened every door in the building. My job performance jumped! 📈'));
+        }
+        var bonus = E.$(U.rand(40, 200) * 1000);
+        E.addMoney(bonus); E.fame(2);
+        return done(good(p.first + ' got me an exclusive VIP appearance and brand intro worth ' + E.fmt(bonus) + '. 🌟'));
+      }
+    });
+    var circleKey = 'celebcircle' + p.id;
+    items.push({
+      icon: '🥂',
+      label: 'Meet their famous inner circle',
+      sub: used(circleKey) ? 'Done this year' : 'Get introduced to another real celebrity',
+      disabled: !!used(circleKey),
+      onClick: function () {
+        use(circleKey);
+        var pool = realPool(null).filter(function (c) {
+          return celebKey(c) !== celebKey(p) && !(S().people || []).some(function (q) { return celebKey(q) === celebKey(c); });
+        });
+        var same = pool.filter(function (c) { return c.celeb && c.celeb.kind === p.celeb.kind; });
+        var star = U.pick(same.length ? same : pool);
+        if (!star) return done('Everyone in ' + p.first + '\'s circle was out of town this year.');
+        star.id = U.uid(); star.role = 'friend'; star.rel = U.rand(45, 68); star.viaPid = p.id; star.viaRel = 'celebrity friend';
+        S().people.push(star);
+        E.fame(1); E.rel(p, 3);
+        E.log('🥂 Through ' + p.first + ', I became friends with ' + star.first + ' ' + star.last + ' (' + star.job + ').', 'good');
+        done(good(p.first + ' introduced me to ' + star.first + ' ' + star.last + ' (' + star.job + ')! They\'re now in my Relationships. 🌟'));
+      }
+    });
+    var dblKey = 'celebdbl' + p.id;
+    items.push({
+      icon: '🍽️',
+      label: 'Double date with another star couple',
+      sub: used(dblKey) ? 'Done this year' : 'Dinner at an A-list hotspot',
+      disabled: !!used(dblKey),
+      onClick: function () {
+        use(dblKey);
+        var pool = realPool(null).filter(function (c) { return celebKey(c) !== celebKey(p); });
+        var other = pool.length ? U.pick(pool) : null;
+        var who2 = other ? (other.first + ' ' + other.last) : 'another famous couple';
+        E.rel(p, U.rand(5, 10)); E.stat('happy', 6); E.fame(2);
+        if (TL.world && TL.world.pushWorldFeed) {
+          TL.world.pushWorldFeed({
+            icon: '🍽️', who: 'TabloidWire', handle: '@tabloidwire',
+            text: '#' + couple + ' was spotted on a legendary double date with ' + who2 + ' in Beverly Hills last night! 🥂',
+            kind: 'player'
+          });
+        }
+        done(good('We had an unforgettable double date with ' + who2 + '. Everyone was talking about the table by morning! 🍽️✨'));
+      }
+    });
+    return items;
+  }
+
   function yearly() {
     if (!available()) return;
     var s = S(), p = famous();
     if (p) {
       var fame = U.clamp(Math.round(p.celeb.fame || 20), 20, 100);
       var lowFame = s.fame < 50;
-      ensureCouple(p);
+      var couple = ensureCouple(p);
       E.fame(Math.round(fame / 30));
       if (s.year >= 2008) s.followers = (s.followers || 0) + fame * U.rand(50, 200);
       p.celeb.fame = U.clamp(fame + U.rand(-4, 3), 20, 100);
@@ -304,24 +686,38 @@ TL.celebs = (function () {
         E.rel(p, -3);
         if (U.chance(0.3)) E.log('💸 I can\'t keep up with ' + p.first + '\'s celebrity lifestyle.', 'bad');
       }
-      if (U.chance(0.5)) s.pending.push({ id: U.pick(['celeb_paps', 'celeb_carpet', 'celeb_rumor']), data: { pid: p.id } });
-      if (!s.prison && U.chance(0.25)) s.pending.push({ id: 'celeb_collab', data: { pid: p.id } });
-      if (!s.prison && U.chance(0.12)) s.pending.push({ id: 'celeb_scandal', data: { pid: p.id } });
+      // At most 1 celebrity partner pop-up (~28% chance); otherwise ambient buzz in feed/log!
+      if (!s.prison && U.chance(0.28)) {
+        var r = U.rand(1, 100);
+        if (r <= 45) queueCeleb(U.pick(['celeb_paps', 'celeb_carpet', 'celeb_rumor']), { pid: p.id });
+        else if (r <= 80) queueCeleb('celeb_collab', { pid: p.id });
+        else queueCeleb('celeb_scandal', { pid: p.id });
+      } else if (U.chance(0.45) && TL.world && TL.world.pushWorldFeed) {
+        TL.world.pushWorldFeed({
+          icon: '💞', who: 'PopCultureDaily', handle: '@popculturedaily',
+          text: U.pick([
+            '#' + couple + ' was voted Fan Favorite Power Couple of ' + s.year + '! 💕',
+            'Paparazzi caught ' + me().first + ' and ' + p.first + ' ' + p.last + ' laughing over coffee in Malibu ☕📸',
+            'Fans are obsessed with ' + p.first + ' and ' + me().first + '\'s latest red-carpet look ✨'
+          ]),
+          kind: 'player'
+        });
+      }
     }
     // Famous and single: a star may make the first move.
-    else if (!E.partner() && me().age >= 18 && s.fame >= 50 && U.chance(0.12)) s.pending.push({ id: 'celeb_dm', data: {} });
+    else if (!E.partner() && me().age >= 18 && s.fame >= 50 && U.chance(0.08)) queueCeleb('celeb_dm', {});
     var exes = s.people.filter(function (q) {
       if (!q.celeb || q.role !== 'ex') return false;
       if (q.celeb.exSince == null) q.celeb.exSince = s.year;
       return s.year - q.celeb.exSince <= 10;
     });
-    if (exes.length && U.chance(0.1)) {
+    if (exes.length && U.chance(0.08)) {
       var ex = U.pick(exes);
-      s.pending.push({ id: 'celeb_ex', data: { pid: ex.id } });
+      queueCeleb('celeb_ex', { pid: ex.id });
     }
-    // Real stars cross my path: often if I'm famous or in the business, now and then for anyone.
-    var a = me().age, ch = a < 10 ? 0 : s.fame >= 50 || myIndustry() ? 0.3 : s.fame >= 20 ? 0.12 : 0.03;
-    if (!s.prison && U.chance(ch)) s.pending.push({ id: 'celeb_meet', data: {} });
+    // Real stars cross my path: throttled so being famous doesn't spam pop-ups.
+    var a = me().age, ch = a < 10 ? 0 : s.fame >= 50 || myIndustry() ? 0.12 : s.fame >= 20 ? 0.08 : 0.03;
+    if (!s.prison && U.chance(ch)) queueCeleb('celeb_meet', {});
   }
 
   var defs = TL.events.defs;
@@ -337,7 +733,17 @@ TL.celebs = (function () {
   } });
   def('celeb_carpet', { build: function (d) {
     var p = who(d); if (!p) return null;
-    var k = p.celeb.kind, ev = { movie: 'the premiere of their new movie', tv: 'the Emmys', pop: 'the Grammys', rap: 'the Grammys', nba: 'the All-Star Game', nfl: 'the Super Bowl', soccer: 'the championship final', tennis: 'the Wimbledon final', model: 'the Met Gala', reality: 'the reunion taping', influencer: 'a brand launch in Paris', tech: 'a product launch' }[k] || 'a gala';
+    var k = p.celeb.kind, ev = {
+      movie: 'the premiere of their new movie', tv: 'the Emmys', director: 'the Cannes Film Festival',
+      pop: 'the Grammys', rap: 'the Grammys', rb: 'the Grammys', rock: 'the Rock Hall induction',
+      country: 'the CMA Awards', kpop: 'a Seoul world tour premiere',
+      nba: 'the All-Star Game', nfl: 'the Super Bowl', soccer: 'the championship final',
+      tennis: 'the Wimbledon final', f1: 'the Monaco Grand Prix', boxer: 'a Vegas title fight',
+      mma: 'a championship fight night', sport: 'the ESPYs',
+      model: 'the Met Gala', designer: 'Paris Fashion Week', chef: 'a Michelin gala',
+      comedian: 'a Netflix comedy special premiere', reality: 'the reunion taping',
+      influencer: 'a brand launch in Paris', tech: 'a keynote product launch'
+    }[k] || 'a gala';
     var outfit = E.$(U.rand(3, 15) * 1000);
     return { icon: '✨', title: 'Red carpet', text: p.first + ' wants me there for ' + ev + '.', choices: [
       { label: 'Go all out (' + E.fmt(outfit) + ' outfit)', run: function () { E.addMoney(-outfit); E.fame(3 + (TL.stardom && TL.stardom.publicistFame() ? 1 : 0)); E.stat('happy', 8); E.rel(p, 8); return good('We stole the red carpet. Best-dressed lists, everywhere. ✨'); } },
@@ -364,7 +770,7 @@ TL.celebs = (function () {
     if (E.partner()) return null;
     var c = make(); if (!c) return null;
     return { icon: c.celeb.icon, title: 'A famous DM', text: c.first + ' ' + c.last + ' (' + c.job.toLowerCase() + ', fame ' + c.celeb.fame + ') slid into my DMs.', choices: [
-      { label: 'Ask them out', run: function () { c.id = U.uid(); c.rel = U.rand(60, 78); c.role = 'partner'; c.since = me().age; S().people.push(c); S().counts.dates++; var couple = ensureCouple(c); E.stat('happy', 12); E.fame(4); E.log(c.celeb.icon + ' ' + couple + ' is the internet\'s new power couple: ' + c.first + ' and I are dating!', 'good'); return good('First date: a private dinner on a rooftop. ' + c.first + ' and I are dating! ' + c.celeb.icon + '💕'); } },
+      { label: 'Ask them out', run: function () { c.id = U.uid(); c.rel = U.rand(60, 78); c.role = 'partner'; c.since = me().age; S().people.push(c); S().counts.dates++; var couple = ensureCouple(c); E.stat('happy', 12); E.fame(4); E.log(c.celeb.icon + ' ' + couple + ' is the internet\'s new power couple: ' + c.first + ' and I are dating!', 'good'); if (TL.social && TL.social.celebrityBuzz) TL.social.celebrityBuzz(c, 'dating'); return good('First date: a private dinner on a rooftop. ' + c.first + ' and I are dating, and #' + couple + ' is blowing up online! ' + c.celeb.icon + '💕'); } },
       { label: 'Leave them on read', run: function () { E.fame(1); return 'I left ' + c.first + ' on read. Power move. 😎'; } }
     ] };
   } });
@@ -427,5 +833,11 @@ TL.celebs = (function () {
     ] };
   } });
 
-  return { realMusician: realMusician, starsMenu: starsMenu, realStar: realStar, available: available, unlocked: unlocked, lockReason: lockReason, menu: menu, yearly: yearly, make: make, odds: odds, ensureCouple: ensureCouple };
+  return {
+    CATEGORIES: CATEGORIES, KINDS: KINDS,
+    realMusician: realMusician, starsMenu: starsMenu, realStar: realStar,
+    available: available, unlocked: unlocked, lockReason: lockReason,
+    menu: menu, yearly: yearly, make: make, odds: odds, ensureCouple: ensureCouple,
+    realPool: realPool, partnerItems: partnerItems, careerPerkLabel: careerPerkLabel
+  };
 })();

@@ -467,6 +467,16 @@ TL.acting = (function () {
         items.push({ icon: TL.logos && !/^(a |the )/.test(c.studio) ? TL.logos.badge(c.studio) : k.icon, label: '"' + c.title + '"', sub: k.name + ' · ' + c.part + (c.genre && c.genre !== 'ad' ? ' · ' + c.genre : '') + (c.director ? ' · dir. ' + c.director.split(' ').pop() + (collabs(x, c.director) ? ' (' + collabs(x, c.director) + '× before)' : '') : '') + (c.costar ? ' · with ' + c.costar : '') + (c.streaming ? ' · streaming' : '') + ' · ' + oddsWord(p) + fitWord(c), right: c.pay ? E.fmt(E.$(c.pay)) + (k.series ? '/season' : '') : 'Unpaid', disabled: left <= 0, onClick: function () { audition(c); } });
       });
       if (!x.calls.list.length) items.push({ info: true, html: '<p class="muted">No more casting calls this year.</p>' });
+      if (me().age >= 18) {
+        var openCount = openIconicRoles(x).length;
+        items.push({
+          icon: '🎭',
+          label: 'Iconic roles',
+          sub: openCount ? U.plural(openCount, 'open iconic role') + ' you can audition for right now' : (x.rep < 40 ? 'Build reputation to 40+ to audition for legendary roles' : 'Check recasting status & lobby studios'),
+          right: openCount ? String(openCount) : '›',
+          onClick: iconicMenu
+        });
+      }
       items.push({ section: 'Career' });
       CLASSES.forEach(function (cl) { if (me().age >= cl[4]) items.push({ icon: cl[1], label: cl[2], sub: cl[6] ? CRAFT.filter(function (c) { return c[0] === cl[6]; })[0][1] + ' ' + ca(x, cl[6]) : 'Everything, a little', right: E.fmt(E.$(cl[3])), disabled: count('ac_' + cl[0]) > 0, onClick: function () { train(cl); } }); });
       if (!x.headshots || S().year - x.headshots >= 10) items.push({ icon: '📸', label: 'Get headshots', right: E.fmt(E.$(600)), onClick: headshots });
@@ -624,26 +634,36 @@ TL.acting = (function () {
 
   // ------------------------------------------------------------ iconic roles
   var ICONIC = [
-    { id: 'batman', name: 'Batman', gender: 'M', ages: [25, 50], craft: 'act', medium: 'film', from: 1943, studio: function (y) { return y < 1966 ? 'Columbia Pictures' : 'Warner Bros.'; }, icon: '🦇', titles: ['The Batman', 'Batman Begins', 'Batman'], holders: [['Lewis Wilson', 1943], ['Robert Lowery', 1949], ['Adam West', 1966], ['Michael Keaton', 1989], ['Val Kilmer', 1995], ['George Clooney', 1997], ['Christian Bale', 2005], ['Ben Affleck', 2016], ['Robert Pattinson', 2022]] },
-    { id: 'superman', name: 'Superman', gender: 'M', ages: [25, 45], craft: 'act', medium: 'film', from: 1948, studio: function (y) { return y < 1978 ? 'Columbia Pictures' : 'Warner Bros.'; }, icon: '🦸', titles: ['Superman', 'Man of Steel', 'Superman: Legacy'], holders: [['Kirk Alyn', 1948], ['George Reeves', 1951], ['Christopher Reeve', 1978], ['Dean Cain', 1993], ['Brandon Routh', 2006], ['Henry Cavill', 2013], ['David Corenswet', 2025]] },
-    { id: 'bond', name: 'James Bond', gender: 'M', ages: [30, 48], craft: 'pre', medium: 'film', from: 1962, studio: 'Eon Productions', icon: '🕴️', titles: ['Dr. No', 'Goldfinger', 'Casino Royale'], holders: [['Sean Connery', 1962], ['George Lazenby', 1969], ['Roger Moore', 1973], ['Timothy Dalton', 1987], ['Pierce Brosnan', 1995], ['Daniel Craig', 2006]] },
-    { id: 'spiderman', name: 'Spider-Man', gender: 'M', ages: [18, 32], craft: 'act', medium: 'film', from: 1977, studio: 'Sony Pictures', icon: '🕷️', titles: ['Spider-Man', 'The Amazing Spider-Man', 'Spider-Man: Homecoming'], holders: [['Nicholas Hammond', 1977], ['Tobey Maguire', 2002], ['Andrew Garfield', 2012], ['Tom Holland', 2016]] },
-    { id: 'wonderwoman', name: 'Wonder Woman', gender: 'F', ages: [22, 40], craft: 'act', medium: 'film', from: 1975, studio: 'Warner Bros.', icon: '🛡️', titles: ['Wonder Woman', 'Wonder Woman: Themyscira'], holders: [['Lynda Carter', 1975], ['Gal Gadot', 2016]] },
-    { id: 'catwoman', name: 'Catwoman', gender: 'F', ages: [22, 45], craft: 'pre', medium: 'film', from: 1966, studio: 'Warner Bros.', icon: '🐈‍⬛', titles: ['Catwoman', 'The Catwoman'], holders: [['Julie Newmar', 1966], ['Michelle Pfeiffer', 1992], ['Halle Berry', 2004], ['Anne Hathaway', 2012], ['Zoë Kravitz', 2022]] },
-    { id: 'joker', name: 'the Joker', gender: 'M', ages: [25, 60], craft: 'dra', medium: 'film', from: 1966, studio: 'Warner Bros.', icon: '🃏', titles: ['Joker', 'The Joker'], holders: [['Cesar Romero', 1966], ['Jack Nicholson', 1989], ['Heath Ledger', 2008], ['Jared Leto', 2016], ['Joaquin Phoenix', 2019], ['Barry Keoghan', 2022]] },
-    { id: 'wolverine', name: 'Wolverine', gender: 'M', ages: [28, 50], craft: 'act', medium: 'film', from: 2000, studio: '20th Century Studios', icon: '🐺', titles: ['X-Men', 'The Wolverine', 'Logan'], holders: [['Hugh Jackman', 2000]] },
-    { id: 'ironman', name: 'Iron Man', gender: 'M', ages: [30, 55], craft: 'pre', medium: 'film', from: 2008, studio: 'Marvel Studios', icon: '🦾', titles: ['Iron Man', 'Iron Man: Armor Wars'], holders: [['Robert Downey Jr.', 2008]] },
-    { id: 'cap', name: 'Captain America', gender: 'M', ages: [25, 42], craft: 'act', medium: 'film', from: 2011, studio: 'Marvel Studios', icon: '🇺🇸', titles: ['Captain America: The First Avenger', 'Captain America'], holders: [['Chris Evans', 2011]] },
-    { id: 'sherlock', name: 'Sherlock Holmes', gender: 'M', ages: [28, 60], craft: 'dra', medium: 'film', from: 1922, studio: 'Warner Bros.', icon: '🔎', titles: ['Sherlock Holmes', 'The Hound of the Baskervilles'], holders: [['John Barrymore', 1922], ['Basil Rathbone', 1939], ['Jeremy Brett', 1984], ['Robert Downey Jr.', 2009], ['Benedict Cumberbatch', 2010]] },
-    { id: 'doctorwho', name: 'the Doctor', gender: function (y) { return y < 2017 ? 'M' : 'A'; }, ages: [25, 65], craft: 'com', medium: 'tv', from: 1963, studio: 'BBC', icon: '🌀', titles: ['Doctor Who'], holders: [['William Hartnell', 1963], ['Patrick Troughton', 1966], ['Jon Pertwee', 1970], ['Tom Baker', 1974], ['Peter Davison', 1981], ['Colin Baker', 1984], ['Sylvester McCoy', 1987], ['Christopher Eccleston', 2005], ['David Tennant', 2005], ['Matt Smith', 2010], ['Peter Capaldi', 2014], ['Jodie Whittaker', 2018], ['Ncuti Gatwa', 2023]] },
+    { id: 'batman', name: 'Batman', gender: 'M', ages: [23, 50], craft: 'act', medium: 'film', from: 1943, studio: function (y) { return y < 1966 ? 'Columbia Pictures' : 'Warner Bros.'; }, icon: '🦇', titles: ['The Batman', 'Batman Begins', 'Batman'], holders: [['Lewis Wilson', 1943], ['Robert Lowery', 1949], ['Adam West', 1966], ['Michael Keaton', 1989], ['Val Kilmer', 1995], ['George Clooney', 1997], ['Christian Bale', 2005], ['Ben Affleck', 2016], ['Robert Pattinson', 2022]] },
+    { id: 'superman', name: 'Superman', gender: 'M', ages: [23, 45], craft: 'act', medium: 'film', from: 1948, studio: function (y) { return y < 1978 ? 'Columbia Pictures' : 'Warner Bros.'; }, icon: '🦸', titles: ['Superman', 'Man of Steel', 'Superman: Legacy'], holders: [['Kirk Alyn', 1948], ['George Reeves', 1951], ['Christopher Reeve', 1978], ['Dean Cain', 1993], ['Brandon Routh', 2006], ['Henry Cavill', 2013], ['David Corenswet', 2025]] },
+    { id: 'bond', name: 'James Bond', gender: 'M', ages: [27, 48], craft: 'pre', medium: 'film', from: 1962, studio: 'Eon Productions', icon: '🕴️', titles: ['Dr. No', 'Goldfinger', 'Casino Royale'], holders: [['Sean Connery', 1962], ['George Lazenby', 1969], ['Roger Moore', 1973], ['Timothy Dalton', 1987], ['Pierce Brosnan', 1995], ['Daniel Craig', 2006]] },
+    { id: 'spiderman', name: 'Spider-Man', gender: 'M', ages: [18, 34], craft: 'act', medium: 'film', from: 1977, studio: 'Sony Pictures', icon: '🕷️', titles: ['Spider-Man', 'The Amazing Spider-Man', 'Spider-Man: Homecoming'], holders: [['Nicholas Hammond', 1977], ['Tobey Maguire', 2002], ['Andrew Garfield', 2012], ['Tom Holland', 2016]] },
+    { id: 'wonderwoman', name: 'Wonder Woman', gender: 'F', ages: [20, 42], craft: 'act', medium: 'film', from: 1975, studio: 'Warner Bros.', icon: '🛡️', titles: ['Wonder Woman', 'Wonder Woman: Themyscira'], holders: [['Lynda Carter', 1975], ['Gal Gadot', 2016]] },
+    { id: 'catwoman', name: 'Catwoman', gender: 'F', ages: [20, 45], craft: 'pre', medium: 'film', from: 1966, studio: 'Warner Bros.', icon: '🐈‍⬛', titles: ['Catwoman', 'The Catwoman'], holders: [['Julie Newmar', 1966], ['Michelle Pfeiffer', 1992], ['Halle Berry', 2004], ['Anne Hathaway', 2012], ['Zoë Kravitz', 2022]] },
+    { id: 'supergirl', name: 'Supergirl', gender: 'F', ages: [18, 34], craft: 'act', medium: 'film', from: 1984, studio: 'Warner Bros.', icon: '💫', titles: ['Supergirl', 'Supergirl: Woman of Tomorrow'], holders: [['Helen Slater', 1984], ['Melissa Benoist', 2015]] },
+    { id: 'harley', name: 'Harley Quinn', gender: 'F', ages: [20, 42], craft: 'com', medium: 'film', from: 2016, studio: 'Warner Bros.', icon: '♦️', titles: ['Birds of Prey', 'Gotham City Sirens', 'Harley Quinn'], holders: [['Margot Robbie', 2016]] },
+    { id: 'blackwidow', name: 'Black Widow', gender: 'F', ages: [22, 42], craft: 'act', medium: 'film', from: 2010, studio: 'Marvel Studios', icon: '🕷️', titles: ['Black Widow', 'Red Room'], holders: [['Scarlett Johansson', 2010]] },
+    { id: 'katniss', name: 'Katniss Everdeen', gender: 'F', ages: [18, 32], craft: 'dra', medium: 'film', from: 2012, studio: 'Lionsgate', icon: '🏹', titles: ['The Hunger Games', 'Mockingjay'], holders: [['Jennifer Lawrence', 2012]] },
+    { id: 'ripley', name: 'Ellen Ripley', gender: 'F', ages: [24, 50], craft: 'act', medium: 'film', from: 1979, studio: '20th Century Studios', icon: '👽', titles: ['Alien', 'Aliens', 'Alien: Resurrection'], holders: [['Sigourney Weaver', 1979]] },
+    { id: 'cleopatra', name: 'Cleopatra', gender: 'F', ages: [22, 46], craft: 'pre', medium: 'film', from: 1934, studio: 'Paramount', icon: '👑', titles: ['Cleopatra', 'Queen of the Nile'], holders: [['Claudette Colbert', 1934], ['Elizabeth Taylor', 1963]] },
+    { id: 'joker', name: 'the Joker', gender: 'M', ages: [24, 60], craft: 'dra', medium: 'film', from: 1966, studio: 'Warner Bros.', icon: '🃏', titles: ['Joker', 'The Joker'], holders: [['Cesar Romero', 1966], ['Jack Nicholson', 1989], ['Heath Ledger', 2008], ['Jared Leto', 2016], ['Joaquin Phoenix', 2019], ['Barry Keoghan', 2022]] },
+    { id: 'wolverine', name: 'Wolverine', gender: 'M', ages: [26, 52], craft: 'act', medium: 'film', from: 2000, studio: '20th Century Studios', icon: '🐺', titles: ['X-Men', 'The Wolverine', 'Logan'], holders: [['Hugh Jackman', 2000]] },
+    { id: 'ironman', name: 'Iron Man', gender: 'M', ages: [28, 55], craft: 'pre', medium: 'film', from: 2008, studio: 'Marvel Studios', icon: '🦾', titles: ['Iron Man', 'Iron Man: Armor Wars'], holders: [['Robert Downey Jr.', 2008]] },
+    { id: 'cap', name: 'Captain America', gender: 'M', ages: [23, 44], craft: 'act', medium: 'film', from: 2011, studio: 'Marvel Studios', icon: '🇺🇸', titles: ['Captain America: The First Avenger', 'Captain America'], holders: [['Chris Evans', 2011]] },
+    { id: 'indy', name: 'Indiana Jones', gender: 'M', ages: [28, 55], craft: 'act', medium: 'film', from: 1981, studio: 'Paramount', icon: '🤠', titles: ['Raiders of the Lost Ark', 'Indiana Jones'], holders: [['Harrison Ford', 1981]] },
+    { id: 'hannibal', name: 'Hannibal Lecter', gender: 'M', ages: [34, 68], craft: 'dra', medium: 'film', from: 1986, studio: 'MGM', icon: '🍷', titles: ['The Silence of the Lambs', 'Hannibal'], holders: [['Brian Cox', 1986], ['Anthony Hopkins', 1991], ['Mads Mikkelsen', 2013]] },
+    { id: 'sherlock', name: 'Sherlock Holmes', gender: 'M', ages: [26, 60], craft: 'dra', medium: 'film', from: 1922, studio: 'Warner Bros.', icon: '🔎', titles: ['Sherlock Holmes', 'The Hound of the Baskervilles'], holders: [['John Barrymore', 1922], ['Basil Rathbone', 1939], ['Jeremy Brett', 1984], ['Robert Downey Jr.', 2009], ['Benedict Cumberbatch', 2010]] },
+    { id: 'doctorwho', name: 'the Doctor', gender: function (y) { return y < 2017 ? 'M' : 'A'; }, ages: [24, 65], craft: 'com', medium: 'tv', from: 1963, studio: 'BBC', icon: '🌀', titles: ['Doctor Who'], holders: [['William Hartnell', 1963], ['Patrick Troughton', 1966], ['Jon Pertwee', 1970], ['Tom Baker', 1974], ['Peter Davison', 1981], ['Colin Baker', 1984], ['Sylvester McCoy', 1987], ['Christopher Eccleston', 2005], ['David Tennant', 2005], ['Matt Smith', 2010], ['Peter Capaldi', 2014], ['Jodie Whittaker', 2018], ['Ncuti Gatwa', 2023]] },
     { id: 'tarzan', name: 'Tarzan', gender: 'M', ages: [20, 40], craft: 'act', medium: 'film', from: 1918, studio: 'MGM', icon: '🌿', titles: ['Tarzan', 'Tarzan of the Apes'], holders: [['Elmo Lincoln', 1918], ['Johnny Weissmuller', 1932], ['Lex Barker', 1949], ['Gordon Scott', 1955], ['Alexander Skarsgård', 2016]] },
-    { id: 'dracula', name: 'Count Dracula', gender: 'M', ages: [30, 65], craft: 'pre', medium: 'film', from: 1931, studio: 'Universal', icon: '🧛', titles: ['Dracula', 'Count Dracula'], holders: [['Bela Lugosi', 1931], ['Christopher Lee', 1958], ['Frank Langella', 1979], ['Gary Oldman', 1992]] },
+    { id: 'dracula', name: 'Count Dracula', gender: 'M', ages: [28, 65], craft: 'pre', medium: 'film', from: 1931, studio: 'Universal', icon: '🧛', titles: ['Dracula', 'Count Dracula'], holders: [['Bela Lugosi', 1931], ['Christopher Lee', 1958], ['Frank Langella', 1979], ['Gary Oldman', 1992]] },
     { id: 'zorro', name: 'Zorro', gender: 'M', ages: [22, 45], craft: 'act', medium: 'film', from: 1920, studio: '20th Century Studios', icon: '🤺', titles: ['The Mark of Zorro', 'The Mask of Zorro'], holders: [['Douglas Fairbanks', 1920], ['Tyrone Power', 1940], ['Guy Williams', 1957], ['Antonio Banderas', 1998]] },
-    { id: 'laracroft', name: 'Lara Croft', gender: 'F', ages: [22, 38], craft: 'act', medium: 'film', from: 2001, studio: 'Paramount', icon: '🧭', titles: ['Lara Croft: Tomb Raider', 'Tomb Raider'], holders: [['Angelina Jolie', 2001], ['Alicia Vikander', 2018]] },
-    { id: 'jackryan', name: 'Jack Ryan', gender: 'M', ages: [28, 50], craft: 'dra', medium: 'film', from: 1990, studio: 'Paramount', icon: '🕵️', titles: ['The Hunt for Red October', 'Clear and Present Danger', 'Jack Ryan'], holders: [['Alec Baldwin', 1990], ['Harrison Ford', 1992], ['Ben Affleck', 2002], ['Chris Pine', 2014], ['John Krasinski', 2018]] },
-    { id: 'poppins', name: 'Mary Poppins', gender: 'F', ages: [25, 45], craft: 'com', medium: 'film', from: 1964, studio: 'Walt Disney Pictures', icon: '☂️', titles: ['Mary Poppins', 'Mary Poppins Returns'], holders: [['Julie Andrews', 1964], ['Emily Blunt', 2018]] },
-    { id: 'wonka', name: 'Willy Wonka', gender: 'M', ages: [30, 60], craft: 'com', medium: 'film', from: 1971, studio: function (y) { return y < 2005 ? 'Paramount' : 'Warner Bros.'; }, icon: '🍫', titles: ['Willy Wonka & the Chocolate Factory', 'Charlie and the Chocolate Factory', 'Wonka'], holders: [['Gene Wilder', 1971], ['Johnny Depp', 2005], ['Timothée Chalamet', 2023]] },
-    { id: 'hamlet', name: 'Hamlet', gender: 'M', ages: [22, 45], craft: 'dra', medium: 'stage', from: 1920, studio: 'Broadway', icon: '🎭', titles: ['Hamlet'], holders: [] },
+    { id: 'laracroft', name: 'Lara Croft', gender: 'F', ages: [20, 40], craft: 'act', medium: 'film', from: 2001, studio: 'Paramount', icon: '🧭', titles: ['Lara Croft: Tomb Raider', 'Tomb Raider'], holders: [['Angelina Jolie', 2001], ['Alicia Vikander', 2018]] },
+    { id: 'jackryan', name: 'Jack Ryan', gender: 'M', ages: [26, 50], craft: 'dra', medium: 'film', from: 1990, studio: 'Paramount', icon: '🕵️', titles: ['The Hunt for Red October', 'Clear and Present Danger', 'Jack Ryan'], holders: [['Alec Baldwin', 1990], ['Harrison Ford', 1992], ['Ben Affleck', 2002], ['Chris Pine', 2014], ['John Krasinski', 2018]] },
+    { id: 'poppins', name: 'Mary Poppins', gender: 'F', ages: [24, 46], craft: 'com', medium: 'film', from: 1964, studio: 'Walt Disney Pictures', icon: '☂️', titles: ['Mary Poppins', 'Mary Poppins Returns'], holders: [['Julie Andrews', 1964], ['Emily Blunt', 2018]] },
+    { id: 'wonka', name: 'Willy Wonka', gender: 'M', ages: [26, 60], craft: 'com', medium: 'film', from: 1971, studio: function (y) { return y < 2005 ? 'Paramount' : 'Warner Bros.'; }, icon: '🍫', titles: ['Willy Wonka & the Chocolate Factory', 'Charlie and the Chocolate Factory', 'Wonka'], holders: [['Gene Wilder', 1971], ['Johnny Depp', 2005], ['Timothée Chalamet', 2023]] },
+    { id: 'hamlet', name: 'Hamlet', gender: 'A', ages: [20, 48], craft: 'dra', medium: 'stage', from: 1920, studio: 'Broadway', icon: '🎭', titles: ['Hamlet'], holders: [] },
+    { id: 'juliet', name: 'Juliet', gender: 'F', ages: [18, 32], craft: 'dra', medium: 'stage', from: 1920, studio: 'Broadway', icon: '🌹', titles: ['Romeo and Juliet'], holders: [] },
+    { id: 'elphaba', name: 'Elphaba', gender: 'F', ages: [20, 42], craft: 'pre', medium: 'stage', from: 2003, studio: 'Broadway', icon: '🧙‍♀️', titles: ['Wicked'], holders: [['Idina Menzel', 2003]] },
     { id: 'phantom', name: 'the Phantom', gender: 'M', ages: [25, 55], craft: 'pre', medium: 'stage', from: 1988, to: 2023, studio: 'Broadway', icon: '🎭', titles: ['The Phantom of the Opera'], holders: [['Michael Crawford', 1988]] }
   ];
   function iconicRole(id) { return ICONIC.filter(function (r) { return r.id === id; })[0] || null; }
@@ -676,10 +696,84 @@ TL.acting = (function () {
   }
   function iconicEligible(x, r, y) {
     var g = iconicGender(r, y);
-    if (me().age < 18 || x.rep < 58 || x.retired || S().prison || me().gender !== g && g !== 'A') return false;
-    if (me().age < r.ages[0] || me().age > r.ages[1] || busy(x) >= 2) return false;
+    if (me().age < 18 || x.rep < 40 || x.retired || S().prison || (me().gender !== g && g !== 'A')) return false;
+    if (me().age < r.ages[0] || me().age > r.ages[1] || busy(x) > 2) return false;
     if (r.medium === 'tv' && x.series) return false;
     return true;
+  }
+  function iconicIsOpen(x, r, y) {
+    if (!iconicWindow(r, y)) return false;
+    var state = iconicState(x, r, y);
+    if (state.holder === 'me') return false;
+    var cooldown = r.medium === 'film' ? 5 : 4;
+    if (state.holder == null) return true;
+    return (y - state.since) >= cooldown;
+  }
+  function openIconicRoles(x) {
+    var y = S().year;
+    return ICONIC.filter(function (r) { return iconicIsOpen(x, r, y) && iconicEligible(x, r, y); });
+  }
+  function iconicMenu() {
+    var x = st();
+    ui().menu('🎭 Iconic roles', function () {
+      x = st();
+      var y = S().year, left = 2 - count('ac_icon_aud');
+      var active = ICONIC.filter(function (r) { return iconicWindow(r, y); });
+      var mine = [], open = [], locked = [];
+      active.forEach(function (r) {
+        var state = iconicState(x, r, y);
+        if (state.holder === 'me') mine.push({ r: r, state: state });
+        else if (iconicIsOpen(x, r, y) && iconicEligible(x, r, y)) open.push({ r: r, state: state });
+        else locked.push({ r: r, state: state });
+      });
+      var items = [{ info: true, html: '<p class="muted">Legendary recastable roles in ' + y + '. Audition for open roles directly (' + Math.max(0, left) + ' iconic auditions left this year) or wait for studios to call.</p>' }];
+      if (mine.length) {
+        items.push({ section: '👑 Roles I Hold' });
+        mine.forEach(function (o) {
+          items.push({ icon: o.r.icon, label: o.r.name, sub: iconicStudio(o.r, y) + ' · Holding since ' + o.state.since + ' · Yearly merch royalties' });
+        });
+      }
+      if (open.length) {
+        items.push({ section: '🌟 Open for Audition' });
+        open.forEach(function (o) {
+          var r = o.r, st0 = o.state;
+          var prev = st0.holder ? 'Last played by ' + st0.holder + ' (' + st0.since + ')' : 'Open casting';
+          items.push({
+            icon: r.icon,
+            label: r.name,
+            sub: iconicStudio(r, y) + ' · ' + prev + ' · Tap to audition',
+            right: left > 0 ? '🎬' : '✖',
+            disabled: left <= 0 || count('ac_icon_try_' + r.id) > 0,
+            onClick: function () {
+              bump('ac_icon_aud');
+              bump('ac_icon_try_' + r.id);
+              var rival = inventedActor(r, y);
+              var modern = y >= 2010;
+              ui().choose(r.icon + ' Audition for ' + r.name, 'I\'m up against ' + rival + ' for ' + r.name + ' at ' + iconicStudio(r, y) + '. How do I play the ' + (modern ? 'self-tape' : 'screen test') + '?', [
+                { label: 'Play it classic', fn: function () { iconicAudition(x, r, { id: r.id, y: y }, rival, 0.04); } },
+                { label: 'Bring a darker take', fn: function () { iconicAudition(x, r, { id: r.id, y: y }, rival, r.craft === 'dra' ? 0.08 : 0.01); } },
+                { label: 'Nail the look & presence', fn: function () { iconicAudition(x, r, { id: r.id, y: y }, rival, U.clamp((me().looks - 55) / 450, -0.04, 0.07)); } }
+              ]);
+            }
+          });
+        });
+      } else {
+        items.push({ info: true, html: '<p class="small muted">No open iconic roles match your profile right now (need age in range, matching role, and reputation 40+).</p>' });
+      }
+      if (locked.length) {
+        items.push({ section: '🔒 Currently Cast or Unavailable' });
+        locked.slice(0, 14).forEach(function (o) {
+          var r = o.r, st0 = o.state, g = iconicGender(r, y);
+          var why = (me().gender !== g && g !== 'A') ? (g === 'F' ? 'Female role' : 'Male role')
+            : me().age < r.ages[0] ? 'Ages ' + r.ages[0] + '–' + r.ages[1]
+            : me().age > r.ages[1] ? 'Ages ' + r.ages[0] + '–' + r.ages[1]
+            : x.rep < 40 ? 'Needs reputation 40+ (you have ' + Math.round(x.rep) + ')'
+            : st0.holder ? 'Held by ' + st0.holder + ' since ' + st0.since : 'Recasting soon';
+          items.push({ icon: r.icon, label: r.name, sub: iconicStudio(r, y) + ' · ' + why, disabled: true });
+        });
+      }
+      return items;
+    });
   }
   function iconicHeadline(x, r, who, y) {
     if (x.iconicHeadlineYear !== y) { x.iconicHeadlineYear = y; x.iconicHeadlineCount = 0; }
@@ -697,11 +791,11 @@ TL.acting = (function () {
       var real = r.holders.filter(function (h) { return h[1] === y; }).pop(), open = !!real;
       if (!open && r.medium === 'stage') {
         var since = r.id === 'phantom' ? Math.max(2023, state.since || 2023) : (state.since || y);
-        open = (state.holder == null || y - since >= 5) && U.chance(0.25);
+        open = (state.holder == null || y - since >= 4) && U.chance(0.35);
       } else if (!open) {
         var last = r.holders.filter(function (h) { return h[1] <= y; }).pop();
         var lastYear = last ? last[1] : r.from;
-        open = y > lastYear + 8 && (r.id !== 'bond' || y >= 2022) && (state.holder == null || y - state.since >= 8) && U.chance(0.35);
+        open = y > lastYear + 5 && (r.id !== 'bond' || y >= 2022) && (state.holder == null || y - state.since >= 5) && U.chance(0.5);
       }
       if (!open) return;
       var rival = real ? real[0] : inventedActor(r, y);
@@ -724,6 +818,7 @@ TL.acting = (function () {
     if (!won) {
       state.holder = rival; state.since = y; state.sagaId = null;
       E.log('🎬 The part went to ' + rival + '. I didn\'t get the call.', 'bad');
+      done(bad('The studio went with ' + rival + ' for ' + r.name + '. Better luck on the next recasting.'));
       return;
     }
     state.holder = 'me'; state.since = y; state.sagaId = null;
@@ -740,6 +835,13 @@ TL.acting = (function () {
       if (TL.spotlight) TL.spotlight.image(-6);
       E.fame(2);
       E.log('🗞️ #NotMy' + r.name.replace(/^the /i, '').replace(/[^A-Za-z]/g, '') + ' is trending. The backlash is loud.', 'bad');
+    }
+    if (TL.world && TL.world.pushWorldFeed) {
+      TL.world.pushWorldFeed({
+        icon: r.icon, who: 'HollywoodWire', handle: '@hollywoodwire',
+        text: 'BREAKING: ' + me().first + ' ' + me().last + ' has officially been cast as the new ' + r.name + '! 🎬🔥',
+        kind: 'player'
+      });
     }
     ui().choose('🎭 Prepare for ' + r.name, 'The studio wants me camera-ready. How do I train?', [
       { label: 'Train hard for months', fn: function () { E.stat('health', 5); E.stat('happy', -4); iconicProduction(x, r, y, 3); } },
@@ -786,9 +888,9 @@ TL.acting = (function () {
         ui().choose('🎥 The audition', modern ? 'The casting director wants a self-tape. I\'ve got one shot to make it count.' : 'It\'s a screen test. The camera is rolling, and the room is quiet.', [
           { label: modern ? 'Record the self-tape' : 'Step onto the soundstage', fn: function () {
             ui().choose(r.icon + ' Make the role mine', 'How do I play ' + r.name + '?', [
-              { label: 'Play it classic', fn: function () { iconicAudition(x, r, d, rival, 0.03); } },
-              { label: 'Bring a darker take', fn: function () { iconicAudition(x, r, d, rival, r.craft === 'dra' ? 0.06 : -0.01); } },
-              { label: 'Nail the look', fn: function () { iconicAudition(x, r, d, rival, U.clamp((me().looks - 60) / 500, -0.05, 0.05)); } }
+              { label: 'Play it classic', fn: function () { iconicAudition(x, r, d, rival, 0.04); } },
+              { label: 'Bring a darker take', fn: function () { iconicAudition(x, r, d, rival, r.craft === 'dra' ? 0.08 : 0.01); } },
+              { label: 'Nail the look', fn: function () { iconicAudition(x, r, d, rival, U.clamp((me().looks - 55) / 450, -0.04, 0.07)); } }
             ]);
           } }
         ]);
@@ -798,8 +900,8 @@ TL.acting = (function () {
     ] };
   }
   function iconicAudition(x, r, d, rival, style) {
-    var c = { kind: 'blockbuster', part: 'Lead', genre: iconicGenre(r), diff: KINDS.blockbuster.parts.Lead[2] + 8 };
-    var p = U.clamp(odds(x, c) + (ca(x, r.craft) - x.skill) / 100 + style, 0.05, 0.7);
+    var c = { kind: 'blockbuster', part: 'Lead', genre: iconicGenre(r), diff: KINDS.blockbuster.parts.Lead[2] + 4 };
+    var p = U.clamp(odds(x, c) + (ca(x, r.craft) - x.skill) / 100 + style, 0.12, 0.78);
     iconicResult(x, r, d.y, rival, U.chance(p));
   }
   function iconicYear(x) {

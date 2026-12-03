@@ -172,11 +172,12 @@ TL.spotlight = (function () {
       return shows(type).length && (type === 'sitdown' ? s.fame >= MIN_FAME.sitdown || x.heat > 0 : s.fame >= MIN_FAME[type]);
     });
   }
-  function queue(id, data) {
+  function queue(id, data, urgent) {
     var s = S();
     s.pending = s.pending || [];
-    var n = s.pending.filter(function (p) { return /^spot_/.test(p.id); }).length;
-    if (n >= 2 || s.pending.some(function (p) { return p.id === id; })) return false;
+    var spotN = s.pending.filter(function (p) { return /^spot_/.test(p.id); }).length;
+    var totalCeleb = s.pending.filter(function (p) { return /^(celeb_|spot_|st_)/.test(p.id); }).length;
+    if (spotN >= 1 || (!urgent && totalCeleb >= 1) || s.pending.some(function (p) { return p.id === id; })) return false;
     s.pending.push({ id: id, data: data || {} });
     return true;
   }
@@ -202,21 +203,34 @@ TL.spotlight = (function () {
     if (x.image < 50) image(Math.min(2, 50 - x.image));
     else if (x.image > 50) image(-Math.min(2, x.image - 50));
     if (canceled) E.fame(-2);
+    if (image() < 25 && U.chance(0.25)) queue('spot_backlash', {}, true);
     if (x.lowYear !== s.year && !(x.booked && x.booked.y === s.year)) {
-      var formats = eligibleTypes(), chance = Math.min(0.75, 0.15 + s.fame / 150);
+      var formats = eligibleTypes(), chance = Math.min(0.32, 0.08 + s.fame / 300);
       if (canceled) chance *= 0.3;
       if (formats.length && U.chance(chance)) {
         var type = x.heat > 0 && formats.indexOf('sitdown') >= 0 ? 'sitdown' : U.pick(formats);
         queue('spot_booking', { type: type, show: U.pick(shows(type)), heat: type === 'sitdown' && x.heat > 0 });
       }
     }
-    if (U.chance(0.35)) queue('spot_fan');
-    if (s.fame >= 45 && U.chance(0.2)) queue('spot_paps');
-    if (s.fame >= 60 && U.chance(0.06)) queue('spot_stalker');
-    if (s.fame >= 55 && hasGiftCareer() && U.chance(0.15)) queue('spot_gifting');
-    var lists = qualifiedLists();
-    if (s.fame >= 70 && lists.length && U.chance(0.15)) queue('spot_list', { list: U.pick(lists) });
-    if (image() < 25 && U.chance(0.3)) queue('spot_backlash');
+    // At most one ambient celebrity moment pops up; otherwise keep it in the log/feed.
+    if (U.chance(0.14)) {
+      var roll = U.rand(1, 100);
+      if (roll <= 30) queue('spot_fan');
+      else if (roll <= 50 && s.fame >= 45) queue('spot_paps');
+      else if (roll <= 62 && s.fame >= 60) queue('spot_stalker');
+      else if (roll <= 80 && s.fame >= 55 && hasGiftCareer()) queue('spot_gifting');
+      else if (s.fame >= 70) {
+        var lists = qualifiedLists();
+        if (lists.length) queue('spot_list', { list: U.pick(lists) });
+      }
+    } else if (s.fame >= 45 && U.chance(0.3)) {
+      // Quiet ambient fame flavor in the life log (no pop-up!).
+      E.log(U.pick([
+        '📸 Paparazzi snapped a few photos of me grabbing coffee.',
+        '🤳 A group of fans recognized me on the street and asked for quick selfies.',
+        '📰 Entertainment blogs mentioned me in a round-up of stars to watch.'
+      ]), '');
+    }
     x.heat = Math.max(0, (x.heat || 0) - 1);
   }
 
@@ -449,6 +463,34 @@ TL.spotlight = (function () {
           ask(r.text);
         } };
       });
+      if (TL.nano && TL.nano.on()) {
+        options.push({
+          label: '✨ Give your own answer (Gemini Nano)',
+          fn: function () {
+            ui().prompt('🎤 Live on ' + show, question.text, '', function (customAnswer) {
+              var ans = String(customAnswer || '').trim();
+              if (!ans) { ask(prefix); return; }
+              commit();
+              var s0 = S(), y0 = s0.year;
+              var score = U.clamp(Math.round(scoreAnswer(type, 'honest') + 8), 0, 100);
+              var r = reaction(type, score, show);
+              points += r.points; highest = Math.max(highest, score);
+              var prompt = (TL.nano.context ? TL.nano.context() + '\n' : '') +
+                'The player is a guest on ' + show + ' (' + typeName(type) + ').\n' +
+                'Host asked: "' + question.text + '"\n' +
+                'Guest answered: "' + ans + '"\n' +
+                'Write a lively 1-2 sentence reaction from the host and studio audience.';
+              ui().toast('Live on air…');
+              TL.nano.ask(prompt, 110, function (aiReaction) {
+                if (S() !== s0 || s0.year !== y0 || s0.dead) return;
+                var reactText = aiReaction || r.text;
+                records.push({ topic: topic, style: 'custom', answer: ans, score: score, reaction: reactText });
+                ask(reactText);
+              }, 40);
+            }, 180);
+          }
+        });
+      }
       if (question.hostile) options.push({ label: '🚪 Walk off the set', fn: function () {
         commit();
         image(-5); E.fame(3);

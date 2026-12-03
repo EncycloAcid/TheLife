@@ -139,22 +139,47 @@ TL.music = (function () {
   function write() {
     var x = st();
     if (count('mu_write') >= 4) return done(nope('I\'m out of ideas this year. Writer\'s block is real.'));
-    ui().choose('✍️ Write a song', 'What am I going for? Catchy songs stream; deep songs win over critics.', [
+    var choices = [
       { label: '🎣 Chase a catchy hook', fn: function () { writeSong(-6, 5); } },
       { label: '💔 Write something personal', fn: function () { writeSong(me().happy < 40 ? 11 : 8, -6); } },
-      { label: '🤝 Co-write with a hit songwriter (' + E.fmt(E.$(3000)) + ')', fn: function () { if (S().money < E.$(3000)) return done(nope('A co-write session costs ' + E.fmt(E.$(3000)) + '.')); E.addMoney(-E.$(3000)); writeSong(4, 4); } }
-    ]);
+      { label: '🎹 Self-produce a signature beat', fn: function () { shift(x, 'pro', 0.8); writeSong(3, 5); } },
+      { label: '🤝 Co-write with a hit songwriter (' + E.fmt(E.$(3000)) + ')', fn: function () { if (S().money < E.$(3000)) return done(nope('A co-write session costs ' + E.fmt(E.$(3000)) + '.')); E.addMoney(-E.$(3000)); writeSong(5, 5); } },
+      { label: '✏️ Name & write a custom song', fn: function () {
+        ui().prompt('✍️ Song title', 'What do you want to call this track?', songTitle(), function (customTitle) {
+          var t = String(customTitle || '').trim().slice(0, 36);
+          writeSong(3, 3, t || songTitle());
+        }, 36);
+      } }
+    ];
+    if (TL.nano && TL.nano.on()) {
+      choices.push({ label: '✨ Write song + chorus lyrics (Gemini Nano)', fn: function () {
+        ui().prompt('✨ Song idea', 'What is this song about? (e.g. heartbreak in Tokyo, late-night drive)', '', function (theme) {
+          var s0 = S(), y0 = s0.year;
+          var title = songTitle();
+          var prompt = (TL.nano.context ? TL.nano.context() + '\n' : '') +
+            'The player is a ' + x.genre + ' artist named "' + x.name + '" writing a song titled "' + title + '"' + (theme ? ' about ' + theme : '') + '.\n' +
+            'Write a catchy 2-line chorus lyric for this song.';
+          ui().toast('Writing lyrics…');
+          TL.nano.ask(prompt, 80, function (lyrics) {
+            if (S() !== s0 || s0.year !== y0 || s0.dead) return;
+            writeSong(5, 6, title, lyrics || '');
+          }, 30);
+        }, 120);
+      } });
+    }
+    ui().choose('✍️ Write a song', 'What am I going for? Catchy songs stream; deep songs win over critics.', choices);
   }
-  function writeSong(dq, dh) {
+  function writeSong(dq, dh, customTitle, lyrics) {
     var x = st();
     if (count('mu_write') >= 4) return done(nope('I\'m out of ideas this year. Writer\'s block is real.'));
     bump('mu_write');
     var sk = (S().skills && (S().skills.singing || 0)) || 0;
-    var q = U.clamp(Math.round(ca(x, 'wri') * 0.55 + sk * 0.1 + U.rand(0, 45) + (me().happy < 25 ? 6 : 0) + dq), 5, 100); // heartbreak makes good songs
+    var q = U.clamp(Math.round(ca(x, 'wri') * 0.55 + sk * 0.1 + U.rand(0, 45) + (me().happy < 25 ? 6 : 0) + dq), 5, 100);
     var hk = U.clamp(Math.round(ca(x, 'wri') * 0.3 + ca(x, 'voc') * 0.25 + sk * 0.1 + U.rand(0, 45) + (HOOK[x.genre] || 0) + dh - 3), 5, 100);
-    var song = { title: songTitle(), q: q, h: hk };
+    var song = { title: customTitle || songTitle(), q: q, h: hk };
+    if (lyrics) song.lyrics = lyrics;
     x.vault.push(song); grow(x, 1.2); shift(x, 'wri', 0.25);
-    var tag = ' (hook ' + hk + ', depth ' + q + ')';
+    var tag = ' (hook ' + hk + ', depth ' + q + ')' + (lyrics ? '\n🎵 "' + lyrics + '"' : '');
     return done(hk >= 85 ? good('I wrote "' + song.title + '" and I can\'t get it out of my head. Might be a hit. ✍️🔥' + tag) : q >= 85 ? good('I wrote "' + song.title + '", the best thing I\'ve ever written. ✍️' + tag) : q >= 55 || hk >= 55 ? 'I wrote a new song, "' + song.title + '". ✍️' + tag : 'I wrote "' + song.title + '". It\'s... a start. ✍️' + tag);
   }
 
@@ -171,24 +196,29 @@ TL.music = (function () {
   function cert(units) { return units >= 1e7 ? 'Diamond' : units >= 2e6 ? (Math.floor(units / 1e6)) + '× Platinum' : units >= 1e6 ? 'Platinum' : units >= 5e5 ? 'Gold' : null; }
   // New artists turn listeners into fans faster: every new fan is a big share of a small base.
   function early(x) { return 1 + 1.5 / (1 + x.fans / 1e5); }
-  function labelPromo(x) { return x.label ? (x.label.kind === 'major' ? 1.8 : 1.3) : 1; }
-  function royalties(x, streams) { return Math.round(streams * 0.004 * (x.label ? x.label.rate : 0.85)); }
+  function labelPromo(x) { return x.label ? (x.label.kind === 'major' ? 1.8 : 1.3) : x.imprint ? 1.65 : 1; }
+  function royalties(x, streams) { return Math.round(streams * 0.004 * (x.label ? x.label.rate : x.imprint ? 0.95 : 0.85)); }
   function single() {
     var x = st();
     if (!x.vault.length) return done(nope('I need to write a song first.'));
     if (count('mu_single') >= 3) return done(nope('Three singles a year is plenty. Let the last one breathe.'));
     // Pick the song: the catchiest isn't always the one I believe in.
-    var picks = x.vault.slice().sort(function (a, b) { return hookOf(b) - hookOf(a); }).slice(0, 4);
+    var picks = x.vault.slice().sort(function (a, b) { return hookOf(b) - hookOf(a); }).slice(0, 5);
     ui().choose('🎧 Release a single', 'Which song goes out next? Hooks stream; depth wins critics and awards.' + ((x.buzz || 0) >= 30 ? ' I\'ve got buzz right now, so people are listening.' : ''), picks.map(function (song) {
       return { label: '"' + song.title + '" · hook ' + hookOf(song) + ', depth ' + song.q, fn: function () { promoteSingle(song); } };
     }));
   }
   function promoteSingle(best) {
     var tease = S().year >= 2019 ? 'Tease it on TikTok first' : S().year >= 2006 ? 'Leak a snippet on YouTube' : S().year >= 1981 ? 'Get it to radio DJs first' : null;
-    ui().choose('🎧 Release "' + best.title + '" (hook ' + hookOf(best) + ')', 'How do I put it out?', [
+    var opts = [
       { label: S().year >= 2005 ? 'Just drop it on streaming' : 'Just put it out', fn: function () { releaseSingle(best, 0, 1); } },
-      { label: (S().year >= 1981 ? 'Shoot a music video' : 'Pay for a radio push') + ' (' + E.fmt(E.$(5000)) + ')', fn: function () { if (S().money < E.$(5000)) return done(nope('That costs ' + E.fmt(E.$(5000)) + '.')); E.addMoney(-E.$(5000)); releaseSingle(best, 6, 1.25); } }
-    ].concat(tease ? [{ label: tease, fn: function () { releaseSingle(best, 0, U.chance(0.3 + hookOf(best) / 400) ? 1.9 : 1.05); } }] : []));
+      { label: (S().year >= 1981 ? 'Shoot an indie music video' : 'Pay for a radio push') + ' (' + E.fmt(E.$(5000)) + ')', fn: function () { if (S().money < E.$(5000)) return done(nope('That costs ' + E.fmt(E.$(5000)) + '.')); E.addMoney(-E.$(5000)); releaseSingle(best, 6, 1.28); } }
+    ];
+    if (S().year >= 1985) {
+      opts.push({ label: '🎬 Cinematic blockbuster music video (' + E.fmt(E.$(50000)) + ')', fn: function () { if (S().money < E.$(50000)) return done(nope('A blockbuster music video costs ' + E.fmt(E.$(50000)) + '.')); E.addMoney(-E.$(50000)); releaseSingle(best, 11, 1.65); } });
+    }
+    if (tease) opts.push({ label: tease, fn: function () { releaseSingle(best, 0, U.chance(0.32 + hookOf(best) / 380) ? 1.95 : 1.05); } });
+    ui().choose('🎧 Release "' + best.title + '" (hook ' + hookOf(best) + ')', 'How do I put it out?', opts);
   }
   function releaseSingle(song, bonus, promo) {
     var x = st();
@@ -208,7 +238,12 @@ TL.music = (function () {
     x.lastActive = S().year;
     pay(royalties(x, r.n));
     E.fame(Math.min(8, Math.log10(1 + gain) - 1));
-    if (peak === 1) E.achieve('number_one');
+    if (peak === 1) {
+      E.achieve('number_one');
+      if (TL.world && TL.world.pushWorldFeed) {
+        TL.world.pushWorldFeed({ icon: '🥇', who: 'ChartData', handle: '@chartdata', text: '"' + song.title + '" by ' + x.name + ' debuts at #1 on the Billboard Hot 100! 🔥🎵', kind: 'player' });
+      }
+    }
     x.buzz = U.clamp((x.buzz || 0) + (r.viral ? 30 : 0) + (peak ? (peak <= 10 ? 25 : peak <= 40 ? 15 : 8) : q >= 70 ? 3 : 0), 0, 100);
     var msg = (r.viral ? '🔥 "' + song.title + '" blew up on TikTok! ' : '🎧 I released "' + song.title + '". ') + 'It got ' + big(r.n) + ' streams' + (peak ? ' and peaked at #' + peak + ' on the Billboard Hot 100' + (rec.top ? ' (' + U.plural(rec.top, 'week') + ' at #1)' : ', ' + U.plural(rec.weeks, 'week') + ' on the chart') : '') + (c ? '. Certified ' + c + '!' : '.') + ' +' + big(gain) + ' fans.';
     return done(peak && peak <= 10 || r.viral ? good(msg) : msg);
@@ -414,14 +449,187 @@ TL.music = (function () {
   }
 
   // ------------------------------------------------------------ menus
+  // ------------------------------------------------------------ deep career features
+  function worldTour() {
+    var x = st();
+    if (x.fans < 5e5) return done(nope('I need at least 500K fans to book a world tour.'));
+    if (count('mu_wtour') > 0) return done(nope('I already toured the world this year.'));
+    var scales = [
+      { id: 'arena', label: '🏟️ Global Arena Tour (30 dates)', min: 5e5, mult: 1.0, burn: 14 },
+      { id: 'stadium', label: '🌍 Mega Stadium World Tour (50+ dates)', min: 5e6, mult: 2.4, burn: 22 }
+    ].filter(function (sc) { return x.fans >= sc.min; });
+    ui().choose('🌍 Plan a World Tour', 'Choose the scale of your world tour.', scales.map(function (sc) {
+      return {
+        label: sc.label,
+        fn: function () {
+          var guest = TL.celebs && TL.celebs.realMusician ? TL.celebs.realMusician(x.genre) : null;
+          ui().choose('🎤 Setlist & Production', 'How do you make the tour unforgettable?', [
+            { label: '🔥 Greatest Hits Spectacle (biggest crowd energy)', fn: function () { runWorldTour(x, sc, 'hits', null); } },
+            { label: '🎸 Acoustic & Deep Cuts (critical acclaim + loyal fans)', fn: function () { runWorldTour(x, sc, 'deep', null); } },
+            { label: '⭐ Surprise Celebrity Guests' + (guest ? ' (feat. ' + guest + ')' : ''), fn: function () { runWorldTour(x, sc, 'guest', guest); } }
+          ]);
+        }
+      };
+    }));
+  }
+  function runWorldTour(x, sc, style, guest) {
+    bump('mu_wtour'); bump('mu_tour');
+    var stageQ = ca(x, 'sta');
+    var gross = Math.round(Math.min(x.fans, 8e7) * U.randf(1.2, 2.8) * sc.mult * (0.7 + stageQ / 120) * (style === 'guest' ? 1.18 : 1));
+    var net = Math.round(gross * (x.imprint ? 0.55 : x.label ? 0.42 : 0.5));
+    var newFans = Math.round((x.fans * U.randf(0.08, 0.2) + 80000) * sc.mult * (style === 'guest' ? 1.2 : 1));
+    pay(net);
+    addFans(x, newFans);
+    x.lastActive = S().year;
+    x.buzz = U.clamp((x.buzz || 0) + 22, 0, 100);
+    x.tours = x.tours || [];
+    var tourName = 'The ' + (x.albums.length ? x.albums[x.albums.length - 1].title : x.name) + ' World Tour';
+    x.tours.push({ name: tourName, year: S().year, gross: gross, scale: sc.id });
+    grow(x, 1.5); shift(x, 'sta', 1.2);
+    E.fame(sc.id === 'stadium' ? 6 : 3);
+    E.stat('happy', 6);
+    if (TL.stardom) TL.stardom.bump('loyal', style === 'deep' ? 10 : 6);
+    if (TL.world && TL.world.pushWorldFeed) {
+      TL.world.pushWorldFeed({
+        icon: '🌍', who: 'TourNews', handle: '@tournews',
+        text: x.name + '\'s "' + tourName + '" grossed ' + E.fmt(E.$(gross)) + ' worldwide' + (guest ? ' with a surprise appearance by ' + guest : '') + '! 🏟️🔥',
+        kind: 'player'
+      });
+    }
+    return done(good('🌍 "' + tourName + '" was a triumph! Grossed ' + E.fmt(E.$(gross)) + ' (my cut: ' + E.fmt(E.$(net)) + ') and won +' + big(newFans) + ' new fans' + (guest ? '. Bringing out ' + guest + ' broke the internet!' : '!')));
+  }
+
+  var FESTIVALS = [
+    ['Coachella', 1e5, ['Pop', 'Hip Hop', 'Indie', 'EDM', 'R&B', 'Latin']],
+    ['Glastonbury', 2e5, ['Rock', 'Pop', 'Indie', 'R&B']],
+    ['Rolling Loud', 1e5, ['Hip Hop', 'R&B']],
+    ['Lollapalooza', 1e5, ['Pop', 'Rock', 'Hip Hop', 'Indie', 'EDM']],
+    ['Tomorrowland', 1e5, ['EDM', 'Pop']],
+    ['Stagecoach', 1e5, ['Country', 'Rock']],
+    ['Fuji Rock', 1.5e5, ['Rock', 'Indie', 'EDM', 'Pop']],
+    ['Montreux Jazz Festival', 5e4, ['Jazz', 'R&B', 'Pop']]
+  ];
+  function playFestival() {
+    var x = st();
+    if (count('mu_fest') > 0) return done(nope('I already played a major festival this year.'));
+    var avail = FESTIVALS.filter(function (f) { return x.fans >= f[1]; });
+    if (!avail.length) return done(nope('I need at least 50K–100K fans to get booked at a major festival.'));
+    var fit = avail.filter(function (f) { return f[2].indexOf(x.genre) >= 0; });
+    var list = (fit.length ? fit : avail).slice(0, 5);
+    ui().choose('🎪 Book a Major Festival', 'Which festival stage do you want to take over?', list.map(function (f) {
+      return {
+        label: '🎪 ' + f[0] + (x.fans >= 1e6 ? ' (Headliner)' : ' (Main Stage)'),
+        fn: function () {
+          bump('mu_fest');
+          var headliner = x.fans >= 1e6;
+          var guest = TL.celebs && TL.celebs.realMusician ? TL.celebs.realMusician(x.genre) : null;
+          var fee = headliner ? U.rand(500, 2000) * 1000 : U.rand(40, 200) * 1000;
+          var fans = Math.round((headliner ? U.rand(80000, 250000) : U.rand(15000, 60000)) * (0.7 + ca(x, 'sta') / 100));
+          pay(fee); addFans(x, fans); x.lastActive = S().year;
+          x.buzz = U.clamp((x.buzz || 0) + (headliner ? 18 : 10), 0, 100);
+          if (headliner) { x.headlined = x.headlined || []; if (x.headlined.indexOf(f[0]) < 0) x.headlined.push(f[0]); }
+          E.fame(headliner ? 4 : 2); E.stat('happy', 6); shift(x, 'sta', 0.8);
+          if (TL.world && TL.world.pushWorldFeed && headliner) {
+            TL.world.pushWorldFeed({ icon: '🎪', who: 'FestivalBuzz', handle: '@festivalbuzz', text: x.name + ' just delivered an all-time headlining set at ' + f[0] + (guest ? ' — and brought out ' + guest + '!' : '! 🔥'), kind: 'player' });
+          }
+          return done(good('🎪 I ' + (headliner ? 'headlined' : 'played') + ' ' + f[0] + (guest ? ' and brought out ' + guest + ' as a surprise guest' : '') + '! Earned ' + E.fmt(E.$(fee)) + ' and gained +' + big(fans) + ' fans!'));
+        }
+      };
+    }));
+  }
+
+  function switchGenre() {
+    var x = st();
+    if (count('mu_pivot') > 0) return done(nope('I already reinvented my sound this year.'));
+    var others = Object.keys(GENRES).filter(function (g) { return g !== x.genre; });
+    ui().choose('🎨 Reinvent my sound', 'Current genre: ' + x.genre + '. Pivoting eras can win new fans and buzz (a few purists may drop off).', others.map(function (g) {
+      return {
+        label: g,
+        fn: function () {
+          bump('mu_pivot');
+          var old = x.genre;
+          x.genre = g;
+          var lost = Math.round(x.fans * U.randf(0.03, 0.08));
+          x.fans = Math.max(0, x.fans - lost);
+          x.buzz = U.clamp((x.buzz || 0) + 18, 0, 100);
+          E.fame(1);
+          if (TL.world && TL.world.pushWorldFeed) {
+            TL.world.pushWorldFeed({ icon: '🎨', who: 'MusicInsider', handle: '@musicinsider', text: x.name + ' is officially entering a ' + g + ' era after leaving ' + old + ' behind! Fans are buzzing 👀🎵', kind: 'player' });
+          }
+          return done(good('🎨 New era unlocked! I pivoted from ' + old + ' to ' + g + '. Buzz surged (+18), though ' + big(lost) + ' purists unfollowed.'));
+        }
+      };
+    }));
+  }
+
+  function imprintMenu() {
+    var x = st();
+    if (!x.imprint) {
+      var cost = E.$(5e6);
+      if (x.fans < 1e6) return done(nope('I need at least 1M fans to launch my own record label.'));
+      if (x.label) return done(nope('I need to finish or leave my contract with ' + x.label.name + ' first.'));
+      if (S().money < cost) return done(nope('Launching a record label costs ' + E.fmt(cost) + '.'));
+      ui().prompt('🏛️ Launch my own record label', 'Costs ' + E.fmt(cost) + '. Keep 95% of your streaming royalties and sign rising artists! Label name:', x.name + ' Records', function (name) {
+        var n = String(name || '').trim().slice(0, 32) || (x.name + ' Records');
+        E.addMoney(-cost);
+        x.imprint = { name: n, year: S().year, roster: [], total: 0 };
+        E.fame(4);
+        E.log('🏛️ I launched my own record label, ' + n + '!', 'good');
+        done(good('🏛️ ' + n + ' is officially open! I now keep 95% of my streaming royalties and can sign artists to my roster.'));
+      }, 32);
+      return;
+    }
+    ui().menu('🏛️ ' + x.imprint.name, function () {
+      var imp = x.imprint;
+      var items = [{ info: true, html: '<p><strong>' + U.esc(imp.name) + '</strong> · Founded ' + imp.year + '<br><span class="small muted">95% artist royalty rate · ' + U.plural(imp.roster.length, 'signed artist') + ' · Lifetime label profit: ' + E.fmt(imp.total || 0) + '</span></p>' }];
+      if (imp.roster.length < 4) {
+        items.push({
+          icon: '✍️',
+          label: 'Sign a rising artist',
+          sub: 'Costs ' + E.fmt(E.$(500000)) + ' advance · earns passive yearly royalties',
+          disabled: count('mu_sign') > 0,
+          onClick: function () {
+            var adv = E.$(500000);
+            if (S().money < adv) return done(nope('Signing an artist costs ' + E.fmt(adv) + '.'));
+            E.addMoney(-adv); bump('mu_sign');
+            var g = U.chance(0.5) ? 'M' : 'F', nm = E.randomName(g);
+            var artist = { name: nm.first + ' ' + nm.last, genre: U.pick(Object.keys(GENRES)), clout: U.rand(35, 85), signed: S().year };
+            imp.roster.push(artist);
+            done(good('✍️ Signed ' + artist.name + ' (' + artist.genre + ') to ' + imp.name + '!'));
+          }
+        });
+      }
+      if (imp.roster.length) {
+        items.push({ section: 'Label Roster' });
+        imp.roster.forEach(function (a) {
+          items.push({ icon: '🎤', label: a.name, sub: a.genre + ' · Star power ' + a.clout + ' · Signed ' + a.signed });
+        });
+      }
+      return items;
+    });
+  }
+
+  function grammyCampaign() {
+    var x = st(), cost = E.$(100000);
+    if (count('mu_grammy_camp') > 0) return done(nope('I\'m already running a Grammy campaign this year.'));
+    if (S().money < cost) return done(nope('A For Your Consideration campaign costs ' + E.fmt(cost) + '.'));
+    E.addMoney(-cost);
+    bump('mu_grammy_camp');
+    x.grammyCamp = S().year;
+    E.fame(1);
+    return done(good('🏆 I launched a For Your Consideration Grammy campaign for ' + E.fmt(cost) + '. Academy voters are listening!'));
+  }
+
   function stars(t) { var n = U.clamp(Math.round((t - 30) / 14), 1, 5); return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n); }
   function card(x) {
     var aw = (S().awards || []).filter(function (a) { return a.award === 'Grammy Award'; }).length;
     var hits = x.songs.filter(function (s2) { return s2.peak; }).length;
-    return '<div class="mu-card"><div class="mu-top"><span class="mu-ico">' + (x.label && TL.logos ? TL.logos.badge(x.label.name) : '🎵') + '</span><div><div class="mu-name">' + U.esc(x.name) + '</div><div class="mu-sub">' + U.esc(title()) + ' · ' + x.genre + ' · ' + (x.label ? U.esc(x.label.name) : 'Independent') + '</div></div></div>' +
-      '<div class="mu-stats"><div><b>' + big(x.fans) + '</b><small>fans</small></div><div><b>' + big(x.streams) + '</b><small>streams</small></div><div><b>' + (hits || '—') + '</b><small>Hot 100 hits</small></div><div><b>' + (aw || '—') + '</b><small>Grammys</small></div></div>' +
+    var ones = x.songs.filter(function (s2) { return s2.peak === 1; }).length;
+    var labelTxt = x.label ? x.label.name : x.imprint ? ('🏛️ ' + x.imprint.name + ' (Owner)') : 'Independent';
+    return '<div class="mu-card"><div class="mu-top"><span class="mu-ico">' + (x.label && TL.logos ? TL.logos.badge(x.label.name) : '🎵') + '</span><div><div class="mu-name">' + U.esc(x.name) + '</div><div class="mu-sub">' + U.esc(title()) + ' · ' + x.genre + ' · ' + U.esc(labelTxt) + '</div></div></div>' +
+      '<div class="mu-stats"><div><b>' + big(x.fans) + '</b><small>fans</small></div><div><b>' + big(x.streams) + '</b><small>streams</small></div><div><b>' + (ones ? ones + ' #1' : hits || '—') + '</b><small>' + (ones ? 'Hot 100 #1s' : 'Hot 100 hits') + '</small></div><div><b>' + (aw || '—') + '</b><small>Grammys</small></div></div>' +
       '<div class="hb-arch">' + U.esc(archetype(x)) + '</div>' +
-      '<div class="mu-line">Potential ' + stars(x.talent) + (x.skill >= x.talent - 2 ? ' · at my ceiling' : '') + ((x.buzz || 0) >= 10 ? ' · 🔥 Buzz ' + x.buzz : '') + '</div>' +
+      '<div class="mu-line">Potential ' + stars(x.talent) + (x.skill >= x.talent - 2 ? ' · at my ceiling' : '') + ((x.buzz || 0) >= 10 ? ' · 🔥 Buzz ' + x.buzz : '') + (x.tours && x.tours.length ? ' · 🌍 ' + U.plural(x.tours.length, 'world tour') : '') + '</div>' +
       '<div class="minibar wide"><span>Musicianship ' + Math.round(x.skill) + '</span><span class="track"><span class="fill ' + (x.skill >= 66 ? 'hi' : x.skill >= 33 ? 'mid' : 'lo') + '" style="width:' + Math.round(x.skill) + '%"></span></span></div>' +
       CRAFT.map(function (c) { var v = ca(x, c[0]); return '<div class="minibar wide"><span>' + craftName(x, c[0]) + ' ' + v + '</span><span class="track"><span class="fill ' + (v >= 66 ? 'hi' : v >= 33 ? 'mid' : 'lo') + '" style="width:' + v + '%"></span></span></div>'; }).join('') +
       '<div class="mu-line">✍️ ' + U.plural(x.vault.length, 'unreleased song') + (x.label && x.label.owed ? ' · owe ' + x.label.name + ' ' + U.plural(x.label.owed, 'album') : '') + '</div></div>';
@@ -441,18 +649,27 @@ TL.music = (function () {
         return items;
       }
       items.push({ section: 'Studio' });
-      items.push({ icon: '✍️', label: 'Write a song', sub: (4 - count('mu_write')) + ' left this year', disabled: count('mu_write') >= 4, onClick: write });
+      items.push({ icon: '✍️', label: 'Write a song', sub: (4 - count('mu_write')) + ' left this year · custom titles, beats & AI lyrics', disabled: count('mu_write') >= 4, onClick: write });
       items.push({ icon: '🎧', label: 'Release a single', sub: x.vault.length ? 'Catchiest unreleased: "' + catchiest(x).title + '" (hook ' + hookOf(catchiest(x)) + ')' : 'Write a song first', disabled: !x.vault.length || count('mu_single') >= 3, onClick: single });
       items.push({ icon: '💿', label: x.vault.length >= 10 ? 'Release an album' : 'Release an EP', sub: x.vault.length >= 5 ? U.plural(x.vault.length, 'song') + ' ready' : 'Needs 5+ songs (' + x.vault.length + ')', disabled: x.vault.length < 5 || count('mu_album') > 0, onClick: album });
       items.push({ icon: '🤝', label: 'Do a feature', sub: (x.collabs && x.collabs.length ? 'Worked with ' + x.collabs.slice(-3).reverse().join(', ') : 'Bigger names come with more fans'), disabled: count('mu_feat') > 0, onClick: feature });
       var ol = online();
       items.push({ icon: ol[0], label: ol[1], sub: x.vault.length ? 'Free · could get noticed' : 'Write a song first', disabled: !x.vault.length || count('mu_online') > 0, onClick: postOnline });
-      items.push({ section: 'Live' });
+      items.push({ section: 'Live & Touring' });
+      if (x.fans >= 5e5) items.push({ icon: '🌍', label: 'Plan a World Tour', sub: count('mu_wtour') ? 'Toured this year' : (x.fans >= 5e6 ? 'Arena or Mega Stadium World Tour' : 'Global Arena Tour · massive gross & fans'), disabled: count('mu_wtour') > 0, onClick: worldTour });
+      if (x.fans >= 5e4) items.push({ icon: '🎪', label: 'Play a major festival', sub: count('mu_fest') ? 'Played this year' : 'Coachella, Glastonbury, Rolling Loud & more', disabled: count('mu_fest') > 0, onClick: playFestival });
       GIGS.forEach(function (g) { if ((x.fans >= g[3] * 0.3 || g[0] === 'openmic') && (!TL.stardom || TL.stardom.allowGig(g[0]))) items.push({ icon: g[1], label: g[2], sub: x.fans < g[3] ? 'Needs ' + big(g[3]) + ' fans' : '', disabled: x.fans < g[3] || count('mu_gig_' + g[0]) > 0 || (g[0] !== 'openmic' && g[0] !== 'local' && count('mu_tour') > 0), onClick: function () { gig(g); } }); });
-      items.push({ section: 'Career' });
+      items.push({ section: 'Career & Empire' });
       LESSONS.forEach(function (l) { if (me().age >= l[4]) items.push({ icon: l[1], label: l[2], sub: craftName(x, l[6]) + ' ' + ca(x, l[6]), right: E.fmt(E.$(l[3])), disabled: count('mu_' + l[0]) > 0, onClick: function () { lesson(l); } }); });
+      items.push({ icon: '🎨', label: 'Reinvent my sound', sub: 'Switch genre (now: ' + x.genre + ') for a fresh era', disabled: count('mu_pivot') > 0, onClick: switchGenre });
+      if (x.albums.some(function (a) { return a.year === S().year; }) || x.songs.some(function (q) { return q.year === S().year && q.peak && q.peak <= 10; })) {
+        items.push({ icon: '🏆', label: 'Grammy FYC campaign', sub: count('mu_grammy_camp') ? 'Campaign running' : 'Boost next year\'s Grammy odds (' + E.fmt(E.$(100000)) + ')', disabled: count('mu_grammy_camp') > 0, onClick: grammyCampaign });
+      }
       if (me().age >= 16) items.push({ icon: '📝', label: x.label ? 'Shop for a bigger deal' : 'Shop my demo to labels', disabled: count('mu_shop') > 0, onClick: shopLabels });
       if (x.label) items.push({ icon: '🔓', label: 'Leave ' + x.label.name, sub: x.label.owed ? 'Owe ' + U.plural(x.label.owed, 'album') : 'Contract complete', onClick: goIndie });
+      if (me().age >= 18 && (x.imprint || (!x.label && x.fans >= 1e6))) {
+        items.push({ icon: '🏛️', label: x.imprint ? x.imprint.name + ' (My Label)' : 'Launch my own record label', sub: x.imprint ? U.plural(x.imprint.roster.length, 'signed artist') + ' · 95% royalties' : 'Costs ' + E.fmt(E.$(5e6)) + ' · keep 95% royalties & sign artists', onClick: imprintMenu });
+      }
       if (TL.stardom && TL.stardom.open()) items.push({ icon: '⭐', label: 'Fame & business', sub: 'Burnout ' + Math.round(TL.stardom.st().burn) + ' · ' + TL.stardom.st().brands.length + ' brands', onClick: TL.stardom.menu });
       items.push({ icon: '💿', label: 'Discography', sub: U.plural(x.albums.length, 'project') + ' · ' + U.plural(x.songs.length, 'single'), onClick: discography });
       items.push({ icon: '🏆', label: 'Career highlights', sub: 'Hits, awards and milestones', onClick: highlights });
@@ -481,6 +698,11 @@ TL.music = (function () {
       if (ones.length) rows.push({ icon: '🥇', label: U.plural(ones.length, 'No. 1 hit'), sub: ones.map(function (q) { return '"' + q.title + '"' + (q.top ? ' (' + q.top + ' wk)' : ''); }).join(', ') });
       if (tens.length) rows.push({ icon: '🔟', label: U.plural(tens.length, 'Top 10 hit') });
       if (lp1.length) rows.push({ icon: '💿', label: U.plural(lp1.length, 'No. 1 album'), sub: lp1.map(function (a) { return '"' + a.title + '"'; }).join(', ') });
+      if (x.tours && x.tours.length) {
+        var totalGross = x.tours.reduce(function (t, q) { return t + (q.gross || 0); }, 0);
+        rows.push({ icon: '🌍', label: U.plural(x.tours.length, 'world tour'), sub: 'Total box office: ' + E.fmt(E.$(totalGross)) });
+      }
+      if (x.imprint) rows.push({ icon: '🏛️', label: 'Founder of ' + x.imprint.name, sub: U.plural(x.imprint.roster.length, 'signed artist') + ' · ' + E.fmt(x.imprint.total || 0) + ' profit' });
       ['Diamond', 'Platinum', 'Gold'].forEach(function (c) { var n = certs.filter(function (q) { return c === 'Platinum' ? /Platinum/.test(q.cert) : q.cert === c; }).length; if (n) rows.push({ icon: c === 'Diamond' ? '💎' : '💿', label: U.plural(n, c + ' record') }); });
       if (best) rows.push({ icon: '🎧', label: 'Biggest song: "' + best.title + '"', sub: big(best.streams) + ' streams (' + best.year + ')' });
       if (x.headlined) rows.push({ icon: '🎪', label: 'Headlined ' + U.plural(x.headlined.length, 'festival'), sub: x.headlined.join(', ') });
@@ -501,6 +723,18 @@ TL.music = (function () {
     var cat = Math.round(x.streams * 0.04 * U.randf(0.6, 1.2));
     var roy = royalties(x, cat);
     if (roy > 0) x.earn += E.$(roy);
+    // Own record label imprint passive income from signed roster.
+    if (x.imprint && x.imprint.roster && x.imprint.roster.length) {
+      var impInc = 0;
+      x.imprint.roster.forEach(function (a) {
+        a.clout = U.clamp(a.clout + U.rand(-5, 8), 20, 100);
+        impInc += Math.round(a.clout * U.rand(4000, 14000));
+      });
+      var impScaled = E.$(impInc);
+      x.imprint.total = (x.imprint.total || 0) + impScaled;
+      x.earn += impScaled;
+      E.log('🏛️ ' + x.imprint.name + ' roster brought in ' + E.fmt(impScaled) + ' in label profits.', 'money');
+    }
     // Fans drift away if I go quiet.
     // (yearActs are already reset when the year turns, so use the last active year.)
     var active = x.lastActive != null && x.lastActive >= s.year - 1;
@@ -510,11 +744,12 @@ TL.music = (function () {
     // Grammys: a great project this year (or a monster single) can be nominated.
     var proj = x.albums.filter(function (a) { return a.year === s.year - 1 && a.nomEligible && !a.nom; }).sort(function (a, b) { return b.review - a.review; })[0];
     var hit = x.songs.filter(function (q) { return q.year === s.year - 1 && q.peak && q.peak <= 5 && q.q >= 80 && !q.nom; })[0];
+    var campBonus = x.grammyCamp === s.year - 1 ? 0.18 : 0;
     if ((proj || hit) && !s.prison) {
       var first = x.albums.length <= 1 && x.noms === 0;
-      var edge = TL.spotlight ? TL.spotlight.awardEdge() : 0;
+      var edge = (TL.spotlight ? TL.spotlight.awardEdge() : 0) + campBonus;
       var p = (proj ? (proj.review - 76) / 30 + Math.min(0.15, x.fans / 6e7) : 0.25) + edge;
-      if (U.chance(U.clamp(p, 0, 0.8))) {
+      if (U.chance(U.clamp(p, 0, 0.9))) {
         var cat2 = proj ? (first && U.chance(0.5) ? 'Best New Artist' : proj.review >= 90 && U.chance(0.5) ? 'Album of the Year, for "' + proj.title + '"' : 'Best ' + x.genre + ' Album, for "' + proj.title + '"') : 'Song of the Year, for "' + hit.title + '"';
         (proj || hit).nom = true; x.noms++;
         E.queue('award', { award: 'Grammy Award', cat: cat2, win: 0.2 + ((proj ? proj.review : 85) - 82) / 45 - x.wins * 0.04 + edge });
