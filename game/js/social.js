@@ -218,6 +218,151 @@ TL.social = (function () {
     if (!p.replies) p.replies = buildPostReplies(p);
     c.feed.push(p);
     if (c.feed.length > 40) c.feed.shift();
+    nanoHydratePostComments(p);
+  }
+
+  // ------------------------------------------------------------ GEMINI NANO SOCIAL ENGINE
+  var nanoBusy = { feed: false, draft: false };
+  var NANO_SOCIAL_PREAMBLE = 'You run the live social media feed for a fun life simulation game. Follow the exact pipe-separated format requested. No markdown, no numbering, no extra commentary.';
+
+  function nanoOn() { return !!(TL.nano && TL.nano.on && TL.nano.on()); }
+
+  function nanoSocialContext() {
+    var s = S(), c = st(), pt = celebPartner();
+    var recentLog = '';
+    if (s.log && s.log.length) {
+      var last = s.log[s.log.length - 1];
+      if (last && last.entries && last.entries.length) {
+        recentLog = last.entries.slice(-2).map(function (x) { return x.t; }).join(' ');
+      }
+    }
+    return (TL.nano && TL.nano.context ? TL.nano.context() + ' ' : '') +
+      'Handle: ' + handle() + ', Followers: ' + big(total()) + ', Sentiment: ' + sentiment().label +
+      (c.niche ? ', Niche: ' + c.niche : '') +
+      (c.fanbase ? ', Fanbase: ' + c.fanbase.name : '') +
+      (pt ? ', Dating celebrity: ' + pt.first + ' ' + pt.last + ' (' + pt.job + ', #' + coupleTag(pt) + ')' : '') +
+      (recentLog ? '. Recent life: ' + recentLog.slice(0, 140) : '') + '.';
+  }
+
+  function parsePipeLines(text, maxLines) {
+    var out = [];
+    String(text || '').split(/\r?\n/).forEach(function (line) {
+      var clean = line.replace(/^[-*•\d.)\s]+/, '').trim();
+      var parts = clean.split('|').map(function (x) { return x.trim(); });
+      if (parts.length >= 3 && parts[0] && parts[2]) {
+        var hdl = parts[1].charAt(0) === '@' ? parts[1] : '@' + parts[1].replace(/[^a-zA-Z0-9_.]/g, '');
+        out.push({ who: parts[0].slice(0, 32), handle: hdl.slice(0, 26), text: parts.slice(2).join(' ').slice(0, 180) });
+      }
+    });
+    return out.slice(0, maxLines || 3);
+  }
+
+  function nanoHydratePostComments(post) {
+    if (!nanoOn() || !post || post._nanoDone) return;
+    post._nanoDone = true;
+    var s0 = S(), y0 = s0.year, pt = E.partner && E.partner();
+    var prompt = nanoSocialContext() + '\n' +
+      'The player just posted on ' + pname(post.p, post.y) + ': "' + post.t + '"\n' +
+      'Write 3 short realistic social media comments reacting to this exact post. ' +
+      (pt ? 'Line 1 must be from their partner ' + pt.first + ' ' + pt.last + '. ' : 'Line 1 from a hyped fan. ') +
+      'Line 2 from a funny follower. Line 3 from a snarky commenter or hater.\n' +
+      'Format each line strictly as: Name|@handle|Comment';
+    TL.nano.ask(prompt, 170, function (res) {
+      if (!res || S() !== s0 || s0.year !== y0 || s0.dead) return;
+      var parsed = parsePipeLines(res, 3);
+      if (!parsed.length) return;
+      post.replies = parsed.map(function (r, idx) {
+        return {
+          id: U.uid(),
+          who: r.who + (idx === 0 && pt && pt.celeb ? ' ✔️' : ''),
+          handle: r.handle,
+          kind: idx === 0 && pt ? 'partner' : idx === 2 ? 'hater' : 'fan',
+          text: r.text,
+          likes: Math.max(5, Math.round((post.l || 40) * (idx === 0 ? 0.22 : idx === 1 ? 0.08 : 0.02)))
+        };
+      });
+      post.c = parsed[0].text;
+      post.ai = true;
+      E.save();
+      if (ui().refreshSheet) ui().refreshSheet();
+    }, 65, { preamble: NANO_SOCIAL_PREAMBLE, temperature: 0.85 });
+  }
+
+  function nanoGenerateFeed(force) {
+    if (!nanoOn() || nanoBusy.feed) return;
+    var s0 = S(), y0 = s0.year, c = st();
+    if (!force && c.nanoFeedY === y0) return;
+    nanoBusy.feed = true;
+    c.nanoFeedY = y0;
+    if (force && ui().toast) ui().toast('✨ Gemini Nano is updating your feed…');
+    if (ui().refreshSheet) ui().refreshSheet();
+    var pt = celebPartner();
+    var prompt = nanoSocialContext() + '\n' +
+      'Write 3 lively, original social media timeline posts reacting to the player\'s life right now' +
+      (pt ? ' (especially the buzz around #' + coupleTag(pt) + ' dating ' + pt.first + ' ' + pt.last + ')' : '') + '.\n' +
+      'Line 1: PopCrave or DeuxMoi news post. Line 2: A stan or fan account. Line 3: A friend, rival, or celebrity.\n' +
+      'Format each line strictly as: AccountName|@handle|Post text with hashtags';
+    TL.nano.ask(prompt, 210, function (res) {
+      nanoBusy.feed = false;
+      if (S() !== s0 || s0.year !== y0 || s0.dead) return;
+      var parsed = parsePipeLines(res, 3);
+      parsed.reverse().forEach(function (item, idx) {
+        pushWorld({
+          icon: idx === 2 ? '🚨' : idx === 1 ? '🗣️' : '✨',
+          who: item.who,
+          handle: item.handle,
+          text: item.text,
+          kind: 'player',
+          ai: true
+        });
+      });
+      if (parsed.length) {
+        E.save();
+        if (force && ui().toast) ui().toast('✨ Gemini Nano refreshed your feed!', 'good');
+      }
+      if (ui().refreshSheet) ui().refreshSheet();
+    }, 85, { preamble: NANO_SOCIAL_PREAMBLE, temperature: 0.9 });
+  }
+
+  function nanoCelebBuzz(p, kind) {
+    if (!nanoOn() || !p || !p.celeb) return;
+    var s0 = S(), y0 = s0.year;
+    var couple = coupleTag(p), pFull = p.first + ' ' + p.last;
+    var pHandle = '@' + pFull.toLowerCase().replace(/[^a-z0-9]/g, '');
+    var eventWord = kind === 'married' ? 'just got MARRIED to' : kind === 'engaged' ? 'just got ENGAGED to' : kind === 'breakup' ? 'just BROKE UP with' : 'just started DATING';
+    var prompt = nanoSocialContext() + '\n' +
+      'BREAKING NEWS: The player ' + eventWord + ' celebrity ' + pFull + ' (' + p.job + (p.celeb.bio ? ', ' + p.celeb.bio : '') + ', couple name #' + couple + ').\n' +
+      'Write 3 lines:\n' +
+      'Line 1: A viral PopCrave breaking tweet about #' + couple + '.\n' +
+      'Line 2: A wild fan/stan reaction.\n' +
+      'Line 3: A private DM from ' + pFull + ' to the player reacting to the internet blowing up.\n' +
+      'Format each line strictly as: Name|@handle|Message';
+    TL.nano.ask(prompt, 220, function (res) {
+      if (!res || S() !== s0 || s0.year !== y0 || s0.dead) return;
+      var parsed = parsePipeLines(res, 3);
+      if (parsed[0]) pushWorld({ icon: '✨', who: parsed[0].who, handle: parsed[0].handle, text: parsed[0].text, kind: 'player', ai: true });
+      if (parsed[1]) pushWorld({ icon: '🗣️', who: parsed[1].who, handle: parsed[1].handle, text: parsed[1].text, kind: 'player', ai: true });
+      if (parsed[2]) {
+        pushInbox({ icon: p.celeb.icon || '💞', from: pFull, handle: pHandle, kind: 'celeb_partner', text: parsed[2].text, data: { pid: p.id } });
+      }
+      E.save();
+      if (ui().refreshSheet) ui().refreshSheet();
+    }, 90, { preamble: NANO_SOCIAL_PREAMBLE, temperature: 0.9 });
+  }
+
+  function nanoDraftCaption(inpEl) {
+    if (!nanoOn() || nanoBusy.draft) return;
+    nanoBusy.draft = true;
+    if (ui().toast) ui().toast('✨ Gemini Nano is writing a post…');
+    var s0 = S(), y0 = s0.year;
+    var prompt = nanoSocialContext() + '\n' +
+      'Write ONE short, punchy, realistic social media post caption (under 22 words, with 1-2 hashtags) that the player would post right now. Output ONLY the caption text.';
+    TL.nano.ask(prompt, 80, function (res) {
+      nanoBusy.draft = false;
+      if (!res || S() !== s0 || s0.year !== y0 || s0.dead) return;
+      if (inpEl) { inpEl.value = res.slice(0, 180); inpEl.focus(); }
+      if (ui().toast) ui().toast('✨ Draft ready — tap Post!', 'good');
+    }, 28, { preamble: NANO_SOCIAL_PREAMBLE, temperature: 0.9 });
   }
 
   function pushInbox(item) {
@@ -389,6 +534,7 @@ TL.social = (function () {
         data: { couple: couple, partner: pFull, breakup: true }
       });
     }
+    nanoCelebBuzz(p, kind);
   }
 
   // ------------------------------------------------------------ CELEBRITY COUPLE STUDIO
@@ -2074,6 +2220,14 @@ TL.social = (function () {
     '</div>';
 
     if (activeTab === 'feed') {
+      // Gemini Nano Live AI Engine bar
+      if (nanoOn()) {
+        html += '<div class="soc-trend" style="padding:8px 12px">' +
+          '<div class="soc-trend-vol">✨ <b>Gemini Nano</b> is running your feed &amp; comments' + (nanoBusy.feed ? ' (generating…)' : '') + '</div>' +
+          '<button type="button" class="soc-chip" data-quick="airefresh"' + (nanoBusy.feed ? ' disabled' : '') + '>' + (nanoBusy.feed ? '⏳…' : '✨ Refresh') + '</button>' +
+        '</div>';
+      }
+
       // Stories Bar
       html += '<div class="soc-stories">' + stories.map(function (st0, idx) {
         return '<button type="button" class="soc-story" data-story="' + idx + '">' +
@@ -2100,9 +2254,10 @@ TL.social = (function () {
         '</div>' +
         '<div class="soc-comp-bar">' +
           '<div class="soc-comp-chips">' +
+            (nanoOn() ? '<button type="button" class="soc-chip" data-quick="aidraft">✨ AI Draft</button>' : '') +
             '<button type="button" class="soc-chip" data-quick="reel">🎬 Reel</button>' +
             '<button type="button" class="soc-chip" data-quick="live">🎥 Live</button>' +
-            '<button type="button" class="soc-chip" data-quick="studio">✨ Studio</button>' +
+            '<button type="button" class="soc-chip" data-quick="studio">🎛️ Studio</button>' +
           '</div>' +
           '<button type="button" class="soc-post-btn" data-quick="post"' + (c.breakY === s.year ? ' disabled' : '') + '>Post</button>' +
         '</div>' +
@@ -2222,7 +2377,11 @@ TL.social = (function () {
         el.querySelectorAll('[data-story]').forEach(function (b) {
           b.onclick = function () { watchStory(stories[Number(b.getAttribute('data-story'))]); };
         });
-        // Composer
+        // Auto-generate fresh Gemini Nano timeline posts once per year when opening Feed
+        if (activeTab === 'feed' && nanoOn() && c.nanoFeedY !== s.year && !nanoBusy.feed) {
+          nanoGenerateFeed(false);
+        }
+        // Composer & Nano AI buttons
         var inp = el.querySelector('.soc-input');
         el.querySelectorAll('[data-quick]').forEach(function (b) {
           b.onclick = function () {
@@ -2230,6 +2389,10 @@ TL.social = (function () {
             if (q === 'post') {
               if (inp && inp.value.trim()) submitInlinePost(inp.value);
               else if (ui().toast) ui().toast('Type something to post first!');
+            } else if (q === 'aidraft') {
+              nanoDraftCaption(inp);
+            } else if (q === 'airefresh') {
+              nanoGenerateFeed(true);
             } else if (q === 'reel') {
               var id = liveMain('tt') || liveMain('ig') || liveMain();
               if (id) runPost(id, POST_FORMATS[0], false);
